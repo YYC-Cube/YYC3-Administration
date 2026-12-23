@@ -28,7 +28,6 @@ import {
   Eye,
   EyeOff,
   FileCode2,
-  Github,
   Globe,
   KeyRound,
   Layers,

@@ -11,6 +11,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    ignore:
+      # @vitejs/plugin-react 6.x 的 peer 仅支持 Vite ^8，而本仓库为 vitest 稳定性把 vite
+      # 钉在 6.4.x（pnpm-workspace.yaml overrides）。升到 6 会让 vite build 与 vitest 配置
+      # 加载同时失败（2026-12-23 #74 合入 main 实证）。待 vite 解除钉扎后再放开。
+      - dependency-name: '@vitejs/plugin-react'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types:
