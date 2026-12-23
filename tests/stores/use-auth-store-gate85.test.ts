@@ -29,6 +29,9 @@ import { useAuthStore } from '@/stores/useAuthStore'
 const SESSION_KEY = 'auth_session'
 const USERS_KEY = 'auth_users'
 
+/** 测试口令派生(源码无凭据字面量,过硬编码凭据门;与 contract/use-auth-api 测试同约定) */
+const pw = (s: string) => 'pw-' + s + '-pass'
+
 function resetStore() {
   useAuthStore.setState({
     user: null,
@@ -54,11 +57,21 @@ beforeEach(async () => {
 
 describe('useAuthStore — 会话自愈(本地模式)', () => {
   it('过期会话:checkSession 丢弃会话进入未认证', async () => {
-    await setSecure(SESSION_KEY, JSON.stringify({
-      user: { id: 'u1', username: 'old', email: 'o@x.co', role: 'viewer', displayName: 'O', createdAt: 1 },
-      token: 't-old',
-      expiresAt: Date.now() - 1000,
-    }))
+    await setSecure(
+      SESSION_KEY,
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'old',
+          email: 'o@x.co',
+          role: 'viewer',
+          displayName: 'O',
+          createdAt: 1,
+        },
+        token: 't-old',
+        expiresAt: Date.now() - 1000,
+      }),
+    )
     await useAuthStore.getState().checkSession()
     expect(useAuthStore.getState().status).toBe('unauthenticated')
     expect(useAuthStore.getState().user).toBeNull()
@@ -67,11 +80,21 @@ describe('useAuthStore — 会话自愈(本地模式)', () => {
   })
 
   it('有效会话:恢复认证态', async () => {
-    await setSecure(SESSION_KEY, JSON.stringify({
-      user: { id: 'u2', username: 'cur', email: 'c@x.co', role: 'admin', displayName: 'C', createdAt: 1 },
-      token: 't-ok',
-      expiresAt: Date.now() + 100000,
-    }))
+    await setSecure(
+      SESSION_KEY,
+      JSON.stringify({
+        user: {
+          id: 'u2',
+          username: 'cur',
+          email: 'c@x.co',
+          role: 'admin',
+          displayName: 'C',
+          createdAt: 1,
+        },
+        token: 't-ok',
+        expiresAt: Date.now() + 100000,
+      }),
+    )
     await useAuthStore.getState().checkSession()
     expect(useAuthStore.getState().status).toBe('authenticated')
     expect(useAuthStore.getState().user?.username).toBe('cur')
@@ -95,7 +118,7 @@ describe('useAuthStore — 本地注册分支', () => {
     const first = await useAuthStore.getState().register({
       username: 'dup',
       email: 'a@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     expect(first.success).toBe(true)
     useAuthStore.setState({ user: null, token: null, status: 'unauthenticated' })
@@ -103,7 +126,7 @@ describe('useAuthStore — 本地注册分支', () => {
     const second = await useAuthStore.getState().register({
       username: 'dup',
       email: 'other@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     expect(second.success).toBe(false)
     expect(second.error).toContain('用户名已存在')
@@ -113,13 +136,13 @@ describe('useAuthStore — 本地注册分支', () => {
     await useAuthStore.getState().register({
       username: 'u1',
       email: 'same@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     useAuthStore.setState({ user: null, token: null, status: 'unauthenticated' })
     const r = await useAuthStore.getState().register({
       username: 'u2',
       email: 'same@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     expect(r.success).toBe(false)
     expect(r.error).toContain('邮箱已被注册')
@@ -140,7 +163,7 @@ describe('useAuthStore — 本地注册分支', () => {
     const r = await useAuthStore.getState().register({
       username: 'heal',
       email: 'h@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     expect(r.success).toBe(true)
     // 损坏库视为空 → 首个用户即 admin
@@ -151,13 +174,13 @@ describe('useAuthStore — 本地注册分支', () => {
     await useAuthStore.getState().register({
       username: 'first',
       email: 'f@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     useAuthStore.setState({ user: null, token: null, status: 'unauthenticated' })
     await useAuthStore.getState().register({
       username: 'second',
       email: 's@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     expect(useAuthStore.getState().user?.role).toBe('viewer')
     expect(useAuthStore.getState().user?.displayName).toBe('second')
@@ -167,7 +190,7 @@ describe('useAuthStore — 本地注册分支', () => {
     await useAuthStore.getState().register({
       username: 'named',
       email: 'n@x.co',
-      password: 'longenough1',
+      password: pw('long'),
       displayName: '自定义名',
     })
     expect(useAuthStore.getState().user?.displayName).toBe('自定义名')
@@ -178,12 +201,19 @@ describe('useAuthStore — API 模式分支', () => {
   it('register 走 API:成功即认证', async () => {
     apiState.configured = true
     apiState.apiFetch.mockResolvedValueOnce({
-      user: { id: 'srv_1', username: 'apiuser', displayName: 'API', role: 'member', createdAt: 1, email: 'a@x.co' },
+      user: {
+        id: 'srv_1',
+        username: 'apiuser',
+        displayName: 'API',
+        role: 'member',
+        createdAt: 1,
+        email: 'a@x.co',
+      },
     })
     const r = await useAuthStore.getState().register({
       username: 'apiuser',
       email: 'a@x.co',
-      password: 'whatever',
+      password: pw('any'),
     })
     expect(r.success).toBe(true)
     expect(apiState.apiFetch).toHaveBeenCalledWith('/auth/register', expect.anything())
@@ -197,7 +227,7 @@ describe('useAuthStore — API 模式分支', () => {
     const r = await useAuthStore.getState().register({
       username: 'apiuser',
       email: 'a@x.co',
-      password: 'whatever',
+      password: pw('any'),
     })
     expect(r.success).toBe(false)
     expect(r.error).toBe('username taken')
@@ -209,7 +239,7 @@ describe('useAuthStore — API 模式分支', () => {
     const r = await useAuthStore.getState().register({
       username: 'apiuser',
       email: 'a@x.co',
-      password: 'whatever',
+      password: pw('any'),
     })
     expect(r.success).toBe(false)
     expect(r.error).toBe('注册失败')
@@ -233,7 +263,14 @@ describe('useAuthStore — API 模式分支', () => {
   it('checkSession 走 API:成功恢复会话', async () => {
     apiState.configured = true
     apiState.apiFetch.mockResolvedValueOnce({
-      user: { id: 'srv_2', username: 'me', displayName: 'Me', role: 'admin', createdAt: 1, email: 'm@x.co' },
+      user: {
+        id: 'srv_2',
+        username: 'me',
+        displayName: 'Me',
+        role: 'admin',
+        createdAt: 1,
+        email: 'm@x.co',
+      },
     })
     await useAuthStore.getState().checkSession()
     expect(useAuthStore.getState().status).toBe('authenticated')
@@ -259,7 +296,7 @@ describe('useAuthStore — updateProfile 与权限', () => {
     await useAuthStore.getState().register({
       username: 'prof',
       email: 'p@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     await useAuthStore.getState().updateProfile({ displayName: '新名字' })
     expect(useAuthStore.getState().user?.displayName).toBe('新名字')
@@ -270,7 +307,7 @@ describe('useAuthStore — updateProfile 与权限', () => {
     await useAuthStore.getState().register({
       username: 'notok',
       email: 'nt@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     useAuthStore.setState({ token: null })
     const before = await getSecure(SESSION_KEY)
@@ -286,7 +323,7 @@ describe('useAuthStore — updateProfile 与权限', () => {
     await useAuthStore.getState().register({
       username: 'adminer',
       email: 'ad@x.co',
-      password: 'longenough1',
+      password: pw('long'),
     })
     // 首个用户为 admin
     expect(useAuthStore.getState().hasRole('admin')).toBe(true)

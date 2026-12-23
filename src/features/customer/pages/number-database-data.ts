@@ -151,3 +151,15 @@ export const ALL_TAGS = [
   'ndb.tag.techContact',
   'ndb.tag.strategicPartner',
 ]
+
+/**
+ * 标签选项的展示键 → 标签名。
+ * ALL_TAGS 存的是展示用 i18n 键(ndb.tag.*,其中 VIP 的键为小写),而联系人
+ * tags / TAG_COLORS 用的是标签名。弹窗此前直接把展示键当标签值使用:
+ * 既有标签的 active 永远为 false、颜色恒回落默认色、落库值是 i18n 键
+ * (2026-12-23 单测实测暴露)。
+ */
+export function tagLabelKeyToName(labelKey: string): string {
+  const suffix = labelKey.replace(/^ndb\.tag\./, '')
+  return Object.keys(TAG_COLORS).find((k) => k.toLowerCase() === suffix.toLowerCase()) ?? suffix
+}

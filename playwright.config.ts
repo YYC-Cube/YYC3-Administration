@@ -9,16 +9,50 @@
  *   见 CI run 36211008325 取证)。规范配置已收敛于此,tests/ 下不再保留副本。
  *
  * USAGE:
- *   pnpm test:e2e                              # Run all tests
+ *   pnpm test:e2e                              # Run all tests (desktop projects)
  *   pnpm test:e2e -- --project=chromium        # Single browser project
+ *   E2E_MOBILE=1 pnpm test:e2e                 # Also include the mobile projects
  *   pnpm test:e2e:ui                           # Run with Playwright UI
  *   pnpm test:e2e:report                       # View HTML report
  *
  * @author YanYuCloudCube Team <admin@0379.email>
- * @version v2.0.0
+ * @version v2.1.0
  */
 
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, type Project } from "@playwright/test";
+
+// 移动端项目按需启用(E2E_MOBILE=1):
+// 2026-12-23 实测(Firefox / WebKit / 两个移动端全量各跑一遍):用例以桌面端为主,
+// Mobile Chrome 与 Mobile Safari 均为 11 过 / 62 败——失败项全是桌面专属控件
+// (侧栏、窗口标签页、Ctrl 快捷键)在移动视口下不可达导致的 click 超时
+// (~11s/例,两个项目合计多跑约 25 分钟)。默认不启用,避免裸跑 pnpm test:e2e
+// 落入必败陷阱;待用例按项目区分(test.skip(({ isMobile }) => …))后再移除该开关。
+const projects: Project[] = [
+  {
+    name: "chromium",
+    use: { ...devices["Desktop Chrome"] },
+  },
+  {
+    name: "firefox",
+    use: { ...devices["Desktop Firefox"] },
+  },
+  {
+    name: "webkit",
+    use: { ...devices["Desktop Safari"] },
+  },
+];
+if (process.env.E2E_MOBILE) {
+  projects.push(
+    {
+      name: "Mobile Chrome",
+      use: { ...devices["Pixel 5"] },
+    },
+    {
+      name: "Mobile Safari",
+      use: { ...devices["iPhone 13"] },
+    },
+  );
+}
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -39,28 +73,7 @@ export default defineConfig({
     actionTimeout: 10000,
     navigationTimeout: 15000,
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-    },
-    {
-      name: "Mobile Chrome",
-      use: { ...devices["Pixel 5"] },
-    },
-    {
-      name: "Mobile Safari",
-      use: { ...devices["iPhone 13"] },
-    },
-  ],
+  projects,
   webServer: [
     {
       // 生产构建 + vite preview 静态服务(Playwright 官方最佳实践):

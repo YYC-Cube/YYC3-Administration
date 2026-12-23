@@ -8,7 +8,13 @@
 import { Check, Repeat, Trash2, Undo2, UserPlus, X, Zap } from 'lucide-react'
 import { useState } from 'react'
 
-import { ALL_TAGS, STAGE_KEYS, STAGE_META, TAG_COLORS } from './number-database-data'
+import {
+  ALL_TAGS,
+  STAGE_KEYS,
+  STAGE_META,
+  TAG_COLORS,
+  tagLabelKeyToName,
+} from './number-database-data'
 
 import type { Contact } from './number-database-data'
 
@@ -255,7 +261,9 @@ function ContactFormModal({
           <div>
             <label className="text-[10px] text-white/30 mb-2 block">{t('ndbm.tags')}</label>
             <div className="flex flex-wrap gap-1.5">
-              {ALL_TAGS.map((tag) => {
+              {ALL_TAGS.map((labelKey) => {
+                // 展示键只用于文案;选中判定/落库/取色一律用标签名
+                const tag = tagLabelKeyToName(labelKey)
                 const active = form.tags.includes(tag)
                 const color = TAG_COLORS[tag] || '#00f0ff'
                 return (
@@ -270,7 +278,7 @@ function ContactFormModal({
                     }}
                   >
                     {active && <Check className="w-2.5 h-2.5 inline mr-0.5" />}
-                    {t(tag)}
+                    {t(labelKey)}
                   </button>
                 )
               })}

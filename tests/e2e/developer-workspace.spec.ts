@@ -89,13 +89,25 @@ test.describe('File Explorer', () => {
   test.beforeEach(async ({ page }) => {
     await navigateToDevWorkspace(page)
     // Ensure explorer panel is active
-    const explorerBtn = page
-      .locator('button')
-      .filter({ hasText: /Explorer|文件/ })
-      .first()
-    if (await explorerBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await explorerBtn.click()
+    // 活动栏的 Explorer 是「当前面板」的折叠开关:面板已展开时再点反而把它折叠。
+    // 2026-12-23 实测(motion 15.0.3 升级暴露,见 PR #91):退出动画期间
+    // 「按钮可见」断言仍成立,用例在面板收起后才去点文件树 → 超时。
+    // 故以文件树的实际可见性为准:先等它自己出现,没出现(面板被折叠)才点击。
+    const tree = page.locator('[data-testid="file-explorer"]')
+    const shown = await tree.waitFor({ state: 'visible', timeout: 3000 }).then(
+      () => true,
+      () => false,
+    )
+    if (!shown) {
+      const explorerBtn = page
+        .locator('button')
+        .filter({ hasText: /Explorer|文件/ })
+        .first()
+      if (await explorerBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await explorerBtn.click()
+      }
     }
+    await expect(tree).toBeVisible({ timeout: 10000 })
   })
 
   test('should display file tree with root items', async ({ page }) => {
