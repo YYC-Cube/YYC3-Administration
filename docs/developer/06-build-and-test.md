@@ -156,6 +156,8 @@ pnpm test:e2e:report                                        # 打开 HTML 报告
 | API       | `pnpm db:migrate && pnpm start:server`（放行 5173 的 Origin、关闭注册限流） | `http://localhost:8787/healthz` |
 
 > E2E 跑的是**生产构建**（`vite preview`），不是 dev server——`page-smoke` 遍历全部页面，dev server 按需编译的内存峰值会被 OOM 杀死。
+> 该构建同时注入 `MotionConfig reducedMotion="always"`（仅 `VITE_E2E=true` 生效，见 `src/main.tsx`）：motion 动画即时到位、
+> 点击几何稳定——这是 CI 慢机上 firefox / webkit 时序型 flake 的治本措施（2026-12-23/24 取证，PR #101）。
 
 ### 4.3 规模
 

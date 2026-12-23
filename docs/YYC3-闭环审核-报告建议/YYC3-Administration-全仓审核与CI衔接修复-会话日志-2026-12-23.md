@@ -399,6 +399,12 @@ skip，main 停发**（motion 15 / #99 / #100 的变更全部卡在主干）。
 ② `e2e-cross-browser` 加 `continue-on-error`——与「纳入必需检查前只公示不拦截」的承诺对齐，
 job 失败不再阻断 Deploy，失败仍出现在 Checks 并上传报告。
 
+**二次取证与治本（12-24）**：同规格代码的两次 run 结果**互换**（firefox 过 webkit 挂 ↔ 反过来）——
+确认是动画时序型 flake，浏览器随机中招；逐用例补丁是打地鼠。治本 = `src/main.tsx` 在 `VITE_E2E=true`
+构建下用 `MotionConfig reducedMotion="always"` 包根：transform/layout 动画即时到位、点击几何稳定；
+正常/部署构建不渲染该包装、零影响。webkit 挂点（Full Workflow 里 App.tsx 树项点击时元素不可见）
+与 firefox 挂点同族，一并覆盖。
+
 **流程教训**：给「非必需」作业接入主干时，先确认它对 run 结论与下游链路的影响——
 "不在合并必需检查里"≠"不影响部署"；观测性作业的失败要降级到 Checks 层，而不是让整个 run 红。
 

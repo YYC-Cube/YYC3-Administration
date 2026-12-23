@@ -60,12 +60,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed（实测暴露的缺陷）
 
-- **E2E 全页冒烟在 CI Firefox 连红两次（#99/#100 合并后主干停发半天）**：`force:true` 点击跳过
-  actionability 的滚动步骤，motion 15 入场动画在 CI 慢机上让点击落在失稳坐标——渲染断言通过、
-  URL 停在前一页（此前「History API 限流」为错误归因）。点击前显式滚动到位；URL 轮询仍不达时
-  走深链兜底（`location.hash` 走 route-sync 的 POP 路径，渲染照常验证）
+- **E2E 跨浏览器时序型 flake 的治本：E2E 构建全局禁用动画**（`src/main.tsx`，仅 `VITE_E2E=true`
+  生效）：motion 15 的入场/退出动画在 CI 慢机上让 firefox / webkit 交替在动画中的元素断言上失败
+  （2026-12-23/24 取证：同一份代码两次 run 结果互换——firefox 过 webkit 挂 → 反过来）。
+  `MotionConfig reducedMotion="always"` 使 transform/layout 动画即时到位、点击几何稳定；
+  正常/部署构建不渲染该包装，零运行时影响。配套：page-smoke 点击前显式滚动到位 + URL 轮询
+  不达时深链兜底（`location.hash` 走 route-sync 的 POP 路径）
 - **`e2e-cross-browser` 作业加 `continue-on-error`**：job 失败不再把 run 结论拖红 → Deploy 不再被
-  firefox 抖动阻断（与「纳入必需检查前只公示不拦截」的文档承诺对齐）；失败仍出现在 Checks 并上传报告
+  跨浏览器抖动阻断（与「纳入必需检查前只公示不拦截」的文档承诺对齐）；失败仍出现在 Checks 并上传报告
 - **`server/crypto/secret-box.ts`**：空明文的密文段是空串，被真值判定误判为「密文格式非法」——
   `decryptSecret(encryptSecret(''))` 抛错（当前 API 层 `apiKey min(1)` 挡住了入口，加密盒本身不对称）；
   改为按段存在性判定并加回归用例
