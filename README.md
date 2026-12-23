@@ -1,8 +1,5 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./public/Family-001.png">
-    <img src="./public/Family-001.png" alt="YYC³ Administration — AI Marketing Automation Terminal" width="100%" />
-  </picture>
+  <img src="./public/yyc3-family.png" alt="YYC³ Family — AI Marketing Automation Terminal" width="100%" />
 </div>
 
 <div align="center">
@@ -10,6 +7,12 @@
 # 🧊 YYC³ Administration
 
 **AI Marketing Automation Terminal · 企业级智能营销管理平台**
+
+> _**YanYuCloudCube**_
+> _言启象限 | 语枢未来_
+> _**Words Initiate Quadrants, Language Serves as Core for Future**_
+> _万象归元于云枢 | 深栈智启新纪元_
+> _**All things converge in cloud pivot; Deep stacks ignite a new era of intelligence**_
 
 **言启千行代码 · 语枢万物智能**
 _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All Things_
@@ -21,14 +24,14 @@ _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All 
 
 [![React](https://img.shields.io/badge/React-18.3.1-61dafb?style=flat-square&logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-6.4.3-646cff?style=flat-square&logo=vite)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-6.4.5-646cff?style=flat-square&logo=vite)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.1-38bdf8?style=flat-square&logo=tailwindcss)](https://tailwindcss.com)
 [![pnpm](https://img.shields.io/badge/pnpm-≥11-f69220?style=flat-square&logo=pnpm)](https://pnpm.io)
 [![Zustand](https://img.shields.io/badge/Zustand-5.0-orange?style=flat-square)](https://zustand-demo.pmnd.rs)
 [![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-React-000000?style=flat-square)](https://ui.shadcn.com)
 [![Radix UI](https://img.shields.io/badge/Radix_UI-Primitives-8b5cf6?style=flat-square)](https://www.radix-ui.com)
-[![Framer Motion](https://img.shields.io/badge/Framer_Motion-12-ff69b4?style=flat-square&logo=framer)](https://motion.dev)
-[![Vitest](https://img.shields.io/badge/Vitest-695_passed-6da13f?style=flat-square&logo=vitest)](https://vitest.dev)
+[![Motion](https://img.shields.io/badge/Motion-14.14-ff69b4?style=flat-square&logo=framer)](https://motion.dev)
+[![Vitest](https://img.shields.io/badge/Vitest-948_passed-6da13f?style=flat-square&logo=vitest)](https://vitest.dev)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-2ead33?style=flat-square&logo=playwright)](https://playwright.dev)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker)](https://www.docker.com)
 [![PWA](https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=flat-square&logo=pwa)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
@@ -38,7 +41,7 @@ _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All 
 [![ESLint](https://img.shields.io/badge/ESLint-0_errors-4b32c3?style=flat-square&logo=eslint)](https://eslint.org)
 [![Prettier](https://img.shields.io/badge/Prettier-formatted-ff69b4?style=flat-square)](https://prettier.io)
 [![TypeCheck](https://img.shields.io/badge/TypeCheck-passing-00e676?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Test Coverage](https://img.shields.io/badge/Tests-695_Unit_%2B_56_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
+[![Test Coverage](https://img.shields.io/badge/Tests-948_Unit_%2B_65_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
 [![Multi-End](https://img.shields.io/badge/Multi_End-PWA%7CH5%7CDesktop-brightgreen?style=flat-square)](./docs/YYC3-M13-MultiEnd-多端适配/)
 [![PRs Welcome](https://img.shields.io/badge/🤝_PRs-Welcome-ff69b4?style=flat-square)](./CONTRIBUTING.md)
 [![Stars](https://img.shields.io/github/stars/YYC-Cube/YYC3-Administration?style=flat-square&logo=github&label=Stars)](https://github.com/YYC-Cube/YYC3-Administration)
@@ -98,11 +101,13 @@ _High Availability · High Performance · High Security · High Scalability · H
     - [🔐 安全](#-安全)
     - [🧪 测试](#-测试)
     - [🚀 部署](#-部署)
-      - [GitHub Pages（当前）](#github-pages当前)
+      - [GitHub Pages（当前，前端静态线）](#github-pages当前前端静态线)
+      - [自托管后端（M1 全链线）](#自托管后端m1-全链线)
       - [Docker](#docker)
       - [Docker Compose](#docker-compose)
       - [静态部署](#静态部署)
     - [📝 更新日志](#-更新日志)
+    - [🏷️ 仓库标签 · Repository Topics](#️-仓库标签--repository-topics)
     - [🤝 贡献指南](#-贡献指南)
     - [🛡️ 开源治理 · 社区](#️-开源治理--社区)
   - [🇬🇧 English](#-english)
@@ -124,7 +129,8 @@ _High Availability · High Performance · High Security · High Scalability · H
     - [🔐 Security](#-security)
     - [🧪 Testing](#-testing)
     - [🚀 Deployment](#-deployment)
-      - [GitHub Pages (Current)](#github-pages-current)
+      - [GitHub Pages (Current, static frontend)](#github-pages-current-static-frontend)
+      - [Self-hosted backend (M1 full-chain line)](#self-hosted-backend-m1-full-chain-line)
       - [Docker](#docker-1)
       - [Docker Compose](#docker-compose-1)
       - [Static Hosting](#static-hosting)
@@ -310,20 +316,21 @@ graph TD
 
 ### 🛠️ 技术栈
 
-| 类别       | 技术                   | 版本   | 说明                             |
-| :--------- | :--------------------- | :----- | :------------------------------- |
-| **框架**   | React                  | 18.3.1 | StrictMode + ErrorBoundary 嵌套  |
-| **语言**   | TypeScript             | 5.x    | 严格模式，零 `any` 策略          |
-| **构建**   | Vite                   | 6.4.3  | 缓存哈希、Manifest、PWA 插件     |
-| **样式**   | Tailwind CSS v4        | 4.3.3  | @tailwindcss/vite 插件、CSS 变量 |
-| **状态**   | Zustand                | 5.0.15 | 轻量全局状态、不可变更新         |
-| **UI**     | shadcn/ui + Radix UI   | latest | 无障碍（WCAG）、全键盘导航       |
-| **动画**   | Framer Motion (motion) | 12     | 布局动画、手势、过渡             |
-| **AI**     | OpenAI / Anthropic SDK | latest | 流式响应、多 Provider 编排       |
-| **图表**   | Recharts               | 3.9.2  | 响应式、10+ 图表类型             |
-| **编辑器** | Monaco Editor          | latest | 代码编辑、语法高亮、Diff 视图    |
-| **测试**   | Vitest + Playwright    | latest | 单元测试 + E2E 测试              |
-| **包管理** | pnpm                   | ≥11    | 高性能依赖管理                   |
+| 类别       | 技术                    | 版本        | 说明                                                         |
+| :--------- | :---------------------- | :---------- | :----------------------------------------------------------- |
+| **框架**   | React                   | 18.3.1      | StrictMode + ErrorBoundary 嵌套                              |
+| **语言**   | TypeScript              | 5.x         | 严格模式，零 `any` 策略                                      |
+| **构建**   | Vite                    | 6.4.5       | 缓存哈希、Manifest、PWA 插件（overrides 钉扎保 vitest 兼容） |
+| **样式**   | Tailwind CSS v4         | 4.3.5       | @tailwindcss/vite 插件、CSS 变量                             |
+| **状态**   | Zustand                 | 5.1.0       | 轻量全局状态、不可变更新                                     |
+| **UI**     | shadcn/ui + Radix UI    | latest      | 无障碍（WCAG）、全键盘导航                                   |
+| **动画**   | Motion (Framer)         | 14.14       | 布局动画、手势、过渡                                         |
+| **AI**     | OpenAI / Anthropic SDK  | latest      | 流式响应、多 Provider 编排                                   |
+| **图表**   | Recharts                | 3.11.1      | 响应式、10+ 图表类型                                         |
+| **编辑器** | Monaco Editor           | 0.58        | 代码编辑、语法高亮、Diff 视图                                |
+| **后端**   | Hono + drizzle-orm + pg | 4.13 / 0.45 | 自托管 API（`server/`，PG 15 数据面）                        |
+| **测试**   | Vitest + Playwright     | latest      | 单元测试 + E2E 测试                                          |
+| **包管理** | pnpm                    | ≥11         | 高性能依赖管理                                               |
 
 ---
 
@@ -426,6 +433,14 @@ src/
 ├── types/                    # 全局类型声明（global.d.ts 统一入口）
 ├── styles/                   # 全局样式（tailwind / theme / cyberpunk / liquid-glass）
 └── main.tsx                  # 应用入口
+
+server/                      # 自托管 API（M1 全链闭环，Hono + PostgreSQL 15）
+├── index.ts / app.ts        # 入口与 Hono 应用装配（/healthz 探针）
+├── auth/                    # 认证（JWT / argon2 密码哈希 / 限流中间件）
+├── routes/                  # 数据面路由（/data/settings、/data/ai-configs、/data/chat）
+├── contract/                # 契约层（zod schema / 错误码统一）
+├── crypto/                  # AES-256-GCM secret-box（AI 密钥静态加密）
+└── db/                      # drizzle schema / repositories（属主作用域等价 RLS）/ migrations
 ```
 
 #### 📚 文档体系地图 · Documentation Map
@@ -444,6 +459,11 @@ flowchart TD
 
   GOV --> GOV1["YYC3-团队通用-标规文档<br/>（AI 协同 · 五维驱动）"]
   GOV --> GOV2["YYC3-M01-Guidelines<br/>开发规范"]
+  GOV --> GOV3["YYC3-M04-Testing<br/>测试体系"]
+
+  ROOT --> BE[🗄️ 后端与部署]
+  BE --> BE1["RELEASE-RUNBOOK<br/>生产发布手册"]
+  BE --> BE2["backend/<br/>ADR · P0-P8 构建记录"]
 
   MOD --> M1["M02 导航系统"]
   MOD --> M2["M03 主题系统"]
@@ -470,6 +490,7 @@ flowchart TD
 | 图标 | 文档域     | 目录                                                      | 用途                                              |
 | :--: | :--------- | :-------------------------------------------------------- | :------------------------------------------------ |
 |  🧭  | 规范与治理 | `YYC3-团队通用-标规文档`、`YYC3-M01-Guidelines-开发规范`  | AI 协同开发流程、编码规范基线                     |
+|  🗄️  | 后端与部署 | `RELEASE-RUNBOOK.md`、`backend/`                          | 生产发布手册、ADR 与 P0-P8 后端构建记录           |
 |  🎨  | 设计与参考 | `design-references`、`advanced-features`、`mvp-expansion` | 视觉参考、进阶能力、MVP 扩展规划                  |
 |  🧩  | 模块体系   | `YYC3-M02 … M13`                                          | 导航/主题/测试/功能/财务/多端等 13 个专项模块文档 |
 |  🔒  | 审核与交付 | `YYC3-闭环审核-报告建议`、`yyc3-family-ai-agents`         | 五维闭环审核报告、智能体族谱                      |
@@ -598,12 +619,12 @@ pnpm test:e2e
 pnpm test:e2e:ui
 ```
 
-- **Vitest**: 单元测试 + 组件测试（61 文件 / 695 用例 / 0 失败；2026-10-18~19 覆盖率补强累计新增 22 个文件）
-- **Playwright**: E2E 测试（6 个 spec / 65 用例，Chromium 全绿 56 + 跳过 9；CI 含 PR 触发）
+- **Vitest**: 单元测试 + 组件测试（82 文件 / 948 用例 / 0 失败；2026-12-23 实测）
+- **Playwright**: E2E 测试（9 个 spec / 65 用例，Chromium 全绿 + 跳过 9；CI 含 PR 触发，M1 全链走自托管 API + PostgreSQL）
 - **多端适配测试**: 覆盖断点系统、平台检测、离线存储
 - **覆盖率（双口径，F-12）**：`@vitest/coverage-istanbul`
-  - 排除口径（CI 棘轮门禁，E2E 覆盖的大型 UI 页面不计入分母）：S 70.4% / B 66.8% / F 72.4% / L 72.9%
-  - 全口径（诚实公示，`pnpm test:coverage:all`，全部业务页面计入）：S 28.8% / B 18.8% / F 25.7% / L 29.1%
+  - 排除口径（CI 棘轮门禁，E2E 覆盖的大型 UI 页面不计入分母）：S 92.5% / B 85.8% / F 90.5% / L 94.2%（85×4 门禁达标）
+  - 全口径（诚实公示，`pnpm test:coverage:all`，全部业务页面计入）：S 37.8% / B 24.2% / F 31.9% / L 37.7%
   - 目标：核心路径 ≥60%（排除口径，**已达成**）
 - **静态门禁（CI）**: unimported 死代码/死依赖 0 容忍、madge 循环依赖 0 容忍、`pnpm audit --prod --audit-level high` 供应链门
 - **CI/CD**: GitHub Actions 自动运行 — 详见 [CI 工作流](.github/workflows/ci.yml) / [Deploy 工作流](.github/workflows/deploy.yml)（部署仅在 CI 全绿后触发）
@@ -612,13 +633,28 @@ pnpm test:e2e:ui
 
 ### 🚀 部署
 
-#### GitHub Pages（当前）
+#### GitHub Pages（当前，前端静态线）
 
 ```bash
-# 自动部署：推送 main 分支即触发 CI/CD
+# 自动部署：推送 main 分支即触发 CI/CD（Deploy 仅在 CI 全绿后触发）
 # 域名：https://admin.yyc3.vip
 # DNS：CNAME → yyc-cube.github.io
 ```
+
+#### 自托管后端（M1 全链线）
+
+```bash
+# API 服务（Hono，@hono/node-server）：默认端口 3171
+cp .env.production.example .env.production   # 填入真实值（真值不入仓库）
+pnpm db:migrate                              # drizzle 官方 migrator 幂等迁移
+pnpm start:server                            # 生产启动（/healthz 探针）
+
+# 容器线（可选）
+docker build -f Dockerfile.server -t yyc3-admin-server .
+docker compose up -d
+```
+
+> 生产环境变量模板见 `.env.production.example`；发布/回滚/巡检/恢复演练流程见 [`docs/RELEASE-RUNBOOK.md`](./docs/RELEASE-RUNBOOK.md)。
 
 #### Docker
 
@@ -659,6 +695,28 @@ pnpm build
 | v1.0.0 | 2026-Q2    | 初始发布：核心模块 + 双主题 + AI + CI/CD 流水线                             |
 
 > 详见 [CHANGELOG](./CHANGELOG.md)
+
+---
+
+### 🏷️ 仓库标签 · Repository Topics
+
+[![react](https://img.shields.io/badge/🏷️-react-61dafb?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![typescript](https://img.shields.io/badge/🏷️-typescript-3178c6?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![vite](https://img.shields.io/badge/🏷️-vite-646cff?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![tailwindcss](https://img.shields.io/badge/🏷️-tailwindcss-38bdf8?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![pwa](https://img.shields.io/badge/🏷️-pwa-5A0FC8?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![admin-dashboard](https://img.shields.io/badge/🏷️-admin--dashboard-00e5ff?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![crm](https://img.shields.io/badge/🏷️-crm-f59e0b?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![ai-agents](https://img.shields.io/badge/🏷️-ai--agents-7c3aed?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![i18n](https://img.shields.io/badge/🏷️-i18n-0ea5e9?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![zustand](https://img.shields.io/badge/🏷️-zustand-orange?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![hono](https://img.shields.io/badge/🏷️-hono-e0740f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![drizzle-orm](https://img.shields.io/badge/🏷️-drizzle--orm-c5f74f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![shadcn-ui](https://img.shields.io/badge/🏷️-shadcn--ui-000000?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![postgresql](https://img.shields.io/badge/🏷️-postgresql-4169e1?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+[![yyc3](https://img.shields.io/badge/🏷️-yyc3-00e676?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration)
+
+**关键词**：`yyc3` · `ai-marketing` · `marketing-automation` · `enterprise-management` · `admin-dashboard` · `crm` · `customer-lifecycle` · `ai-agents` · `multi-model-llm` · `developer-workspace` · `monaco-editor` · `react` · `react-router` · `typescript` · `vite` · `tailwindcss` · `shadcn-ui` · `radix-ui` · `zustand` · `pwa` · `supabase` · `i18n` · `cyberpunk-ui`
 
 ---
 
@@ -762,20 +820,21 @@ Each module follows **Unit Autonomy** design:
 
 ### 🛠️ Tech Stack
 
-| Category      | Technology             | Version | Description                         |
-| :------------ | :--------------------- | :------ | :---------------------------------- |
-| **Framework** | React                  | 18.3.1  | StrictMode + ErrorBoundary          |
-| **Language**  | TypeScript             | 5.x     | Strict mode, zero `any` policy      |
-| **Build**     | Vite                   | 6.4.3   | Cache hash, Manifest, PWA plugin    |
-| **Styling**   | Tailwind CSS v4        | 4.3.3   | @tailwindcss/vite plugin            |
-| **State**     | Zustand                | 5.0.15  | Lightweight global state            |
-| **UI**        | shadcn/ui + Radix UI   | latest  | WCAG accessible, full keyboard nav  |
-| **Animation** | Framer Motion (motion) | 12      | Layout animations, gestures         |
-| **AI**        | OpenAI / Anthropic SDK | latest  | Streaming, multi-provider           |
-| **Charts**    | Recharts               | 3.9.2   | Responsive, 10+ chart types         |
-| **Editor**    | Monaco Editor          | latest  | Code editing, syntax highlight      |
-| **Testing**   | Vitest + Playwright    | latest  | Unit + E2E tests                    |
-| **PM**        | pnpm                   | ≥11     | High-performance dependency manager |
+| Category      | Technology              | Version     | Description                                             |
+| :------------ | :---------------------- | :---------- | :------------------------------------------------------ |
+| **Framework** | React                   | 18.3.1      | StrictMode + ErrorBoundary                              |
+| **Language**  | TypeScript              | 5.x         | Strict mode, zero `any` policy                          |
+| **Build**     | Vite                    | 6.4.5       | Cache hash, Manifest, PWA plugin (pinned via overrides) |
+| **Styling**   | Tailwind CSS v4         | 4.3.5       | @tailwindcss/vite plugin                                |
+| **State**     | Zustand                 | 5.1.0       | Lightweight global state                                |
+| **UI**        | shadcn/ui + Radix UI    | latest      | WCAG accessible, full keyboard nav                      |
+| **Animation** | Motion (Framer)         | 14.14       | Layout animations, gestures                             |
+| **AI**        | OpenAI / Anthropic SDK  | latest      | Streaming, multi-provider                               |
+| **Charts**    | Recharts                | 3.11.1      | Responsive, 10+ chart types                             |
+| **Editor**    | Monaco Editor           | 0.58        | Code editing, syntax highlight                          |
+| **Backend**   | Hono + drizzle-orm + pg | 4.13 / 0.45 | Self-hosted API (`server/`, PG 15 data plane)           |
+| **Testing**   | Vitest + Playwright     | latest      | Unit + E2E tests                                        |
+| **PM**        | pnpm                    | ≥11         | High-performance dependency manager                     |
 
 ---
 
@@ -870,6 +929,14 @@ src/
 ├── types/                    # Global type declarations (global.d.ts unified entry)
 ├── styles/                   # Global styles (tailwind / theme / cyberpunk / liquid-glass)
 └── main.tsx                  # App entry
+
+server/                      # Self-hosted API (M1 full-chain closed; Hono + PostgreSQL 15)
+├── index.ts / app.ts        # Entry & Hono app assembly (/healthz probe)
+├── auth/                    # Auth (JWT / argon2 password hashing / rate limit)
+├── routes/                  # Data-plane routes (/data/settings, /data/ai-configs, /data/chat)
+├── contract/                # Contract layer (zod schemas / unified errors)
+├── crypto/                  # AES-256-GCM secret-box (AI key encryption at rest)
+└── db/                      # drizzle schema / repositories (owner-scoped) / migrations
 ```
 
 ---
@@ -967,11 +1034,11 @@ pnpm test:e2e
 pnpm test:e2e:ui
 ```
 
-- **Vitest**: Unit + component tests (61 files / 695 tests / 0 failures; +22 files total from the 2026-10-18~19 coverage pushes)
-- **Playwright**: E2E (6 specs / 65 cases; Chromium 56 green + 9 skipped; CI runs on PRs too)
-- **Coverage (dual-scope, F-12)**: `@vitest/coverage-istanbul`
-  - Excluded scope (CI ratchet gate; large E2E-covered UI pages out of denominator): S 70.4% / B 66.8% / F 72.4% / L 72.9%
-  - Full scope (honest disclosure, `pnpm test:coverage:all`, all business pages included): S 28.8% / B 18.8% / F 25.7% / L 29.1%
+- **Vitest**: Unit + component tests (82 files / 948 tests / 0 failures; measured 2026-12-23)
+- **Playwright**: E2E (9 specs / 65 cases; Chromium green with 9 skipped; CI runs on PRs too; M1 full-chain runs against the self-hosted API + PostgreSQL)
+- **Coverage (dual-scope, F-12)**: `@vitest/coverage-istanbul` (measured 2026-12-23)
+  - Excluded scope (CI ratchet gate; large E2E-covered UI pages out of denominator): S 92.5% / B 85.8% / F 90.5% / L 94.2% (85×4 gate met)
+  - Full scope (honest disclosure, `pnpm test:coverage:all`, all business pages included): S 37.8% / B 24.2% / F 31.9% / L 37.7%
   - Target: ≥60% core paths (excluded scope, **met**)
 - **Static gates (CI)**: unimported dead-code/unused-deps zero tolerance, madge circular-dependency zero tolerance, `pnpm audit --prod --audit-level high` supply-chain gate
 - **CI/CD**: GitHub Actions automated pipeline (TypeCheck → Lint → Audit → Dead-code/Circular gates → Unit tests + Coverage → Build → E2E → Deploy-after-CI-green)
@@ -980,13 +1047,28 @@ pnpm test:e2e:ui
 
 ### 🚀 Deployment
 
-#### GitHub Pages (Current)
+#### GitHub Pages (Current, static frontend)
 
 ```bash
-# Auto-deploy on push to main
+# Auto-deploy on push to main (Deploy triggers only after CI is green)
 # Domain: https://admin.yyc3.vip
 # DNS: CNAME → yyc-cube.github.io
 ```
+
+#### Self-hosted backend (M1 full-chain line)
+
+```bash
+# API service (Hono, @hono/node-server): default port 3171
+cp .env.production.example .env.production   # fill real values (never committed)
+pnpm db:migrate                              # idempotent drizzle migrator
+pnpm start:server                            # production start (/healthz probe)
+
+# Container line (optional)
+docker build -f Dockerfile.server -t yyc3-admin-server .
+docker compose up -d
+```
+
+> Production env template: `.env.production.example`; release/rollback/inspection flows: [`docs/RELEASE-RUNBOOK.md`](./docs/RELEASE-RUNBOOK.md).
 
 #### Docker
 
@@ -1073,6 +1155,13 @@ Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for more infor
 **YYC³ Administration** — _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All Things_
 
 **言启千行代码 · 语枢万物智能**
+
+> 「_**YanYuCloudCube**_」
+> 「_**<admin@0379.email>**_」
+> 「_**Words Initiate Quadrants, Language Serves as Core for the Future**_」
+> 「_**All things converge in cloud pivot; Deep stacks ignite a new era of intelligence**_」
+
+**© 2025-2026 YYC³ Team. All Rights Reserved.**
 
 [![GitHub](https://img.shields.io/badge/GitHub-YYC_Cube-181717?style=flat-square&logo=github)](https://github.com/YYC-Cube)
 [![Domain](https://img.shields.io/badge/🌐_admin.yyc3.vip-00e5ff?style=flat-square)](https://admin.yyc3.vip)

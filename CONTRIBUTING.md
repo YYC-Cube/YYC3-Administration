@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢您对 **YYC³ My-Mgmt** 项目的关注！本文档将帮助您快速参与项目开发。
+感谢您对 **YYC³ Administration**（曾用名：YYC³ My-Mgmt）项目的关注！本文档将帮助您快速参与项目开发。
 
 ---
 
@@ -37,9 +37,9 @@ pnpm dev          # → http://localhost:3171
 
 ### 2. 工作流程
 
-1. 从 `develop` 创建特性分支
-2. 完成开发并确保测试通过
-3. 提交 Pull Request 到 `develop`
+1. 从 `main` 创建特性分支（`develop` 为可选集成分支，日常贡献默认走 `main`）
+2. 完成开发并确保本地质量门全绿（typecheck / lint / format / 单测）
+3. 提交 Pull Request 到 `main`（CI 自动运行 quality + e2e 门禁）
 4. Code Review 通过后合并
 
 ---
@@ -139,7 +139,7 @@ pnpm test:e2e:ui       # UI 模式
 
 - 新功能必须附带单元测试
 - Bug 修复必须附带回归测试
-- 覆盖率目标：行 / 分支 / 函数 / 语句 ≥ 80%
+- 覆盖率门禁：istanbul 四维（语句/分支/函数/行）≥ 85%（CI 棘轮门禁，排除口径；全口径用于诚实公示，见 `pnpm test:coverage:all`）
 
 ---
 
