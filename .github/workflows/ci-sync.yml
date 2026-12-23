@@ -1,0 +1,68 @@
+name: CI Sync (main)
+
+# =============================================================================
+# YYC³ Administration — 主干同步守卫（2026-12-23 新增）
+# =============================================================================
+# 背景：Dependabot auto-merge（dependabot-auto-merge.yml）以仓库 GITHUB_TOKEN
+#   执行 `gh pr merge --auto`。GitHub 对 GITHUB_TOKEN 产生的事件不再触发新的
+#   workflow run，因此被自动合入 main 的提交 **不会** 触发 main 的 CI / CodeQL /
+#   Deploy——main 领先生产而无人察觉。
+#   实证（2026-12-23）：#83 / #84 / #76 经自动合并落入 f1afa44 / 76cbd4e / d4775ac，
+#   main 上没有任何 push 触发的 CI run，Deploy 停在 58b2cd5。
+#   ci-stall.yml 只读"main 最近一次 CI 的结论"，对这种漂移是盲的。
+# 机制：定时比对 main HEAD 与最近若干次主干 CI 的 headSha；HEAD 没有任何主干 CI
+#   记录 → 经 workflow_dispatch（GITHUB_TOKEN 唯一可触发的例外事件）补跑 CI。
+#   CI 成功后由既有的 workflow_run 链（deploy.yml）触发部署，生产回到与 main 同步。
+# 不做什么：HEAD 已有 CI 记录（进行中 / 成功 / 失败）一律不重复触发——失败交给
+#   ci-stall.yml 告警与人工处置，避免 dispatch 循环。
+# =============================================================================
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 比对 main HEAD 与主干 CI 记录
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="${{ github.repository }}"
+          HEAD_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
+          gh run list -R "${REPO}" --workflow CI --branch main --limit 10 \
+            --json headSha,status,conclusion > "$RUNNER_TEMP/main-ci.json"
+          HEAD_SHA="$HEAD_SHA" RUNS="$RUNNER_TEMP/main-ci.json" OUT="$GITHUB_OUTPUT" python3 <<'PY'
+          import json, os
+
+          head = os.environ["HEAD_SHA"]
+          runs = json.load(open(os.environ["RUNS"]))
+          mine = [r for r in runs if r["headSha"] == head]
+          with open(os.environ["OUT"], "a") as out:
+              if mine:
+                  out.write("drift=false\n")
+                  print("main HEAD 已有主干 CI 记录：" + ", ".join(
+                      f"{r['status']}/{r['conclusion']}" for r in mine))
+              else:
+                  out.write("drift=true\n")
+                  latest = runs[0] if runs else None
+                  seen = "无" if latest is None else (
+                      f"{latest['headSha'][:7]} {latest['status']}/{latest['conclusion']}")
+                  print(f"main HEAD {head[:7]} 无主干 CI 记录；最近一次主干 CI：{seen}")
+          PY
+
+      - name: 漂移 → 补跑主干 CI
+        if: steps.check.outputs.drift == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run ci.yml -R "${{ github.repository }}" --ref main
+          echo "::notice title=CI Sync::main HEAD 领先于主干 CI，已补跑 CI；CI 成功后由 workflow_run 触发 Deploy"
