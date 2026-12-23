@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/yyc3-family.png" alt="YYC³ Family — AI Marketing Automation Terminal" width="100%" />
+  <img src="./public/yyc3-family.png" alt="YYC³ Family — AI Marketing Automation Terminal" width="1800" height="450" />
 </div>
 
 <div align="center">
@@ -38,10 +38,13 @@ _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All 
 
 [![CI](https://img.shields.io/github/actions/workflow/status/YYC-Cube/YYC3-Administration/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
 [![Deploy](https://img.shields.io/github/actions/workflow/status/YYC-Cube/YYC3-Administration/deploy.yml?branch=main&style=flat-square&label=Deploy&logo=githubpages&logoColor=white)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/deploy.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/YYC-Cube/YYC3-Administration/codeql.yml?branch=main&style=flat-square&label=CodeQL)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/codeql.yml)
 [![ESLint](https://img.shields.io/badge/ESLint-0_errors-4b32c3?style=flat-square&logo=eslint)](https://eslint.org)
 [![Prettier](https://img.shields.io/badge/Prettier-formatted-ff69b4?style=flat-square)](https://prettier.io)
 [![TypeCheck](https://img.shields.io/badge/TypeCheck-passing-00e676?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Test Coverage](https://img.shields.io/badge/Tests-948_Unit_%2B_65_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
+[![Test Coverage](https://img.shields.io/badge/Tests-948_Unit_%2B_74_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
+[![Coverage Gate](https://img.shields.io/badge/Coverage_Gate-S%2FF%2FL%2085%20%C2%B7%20B%2084-00e676?style=flat-square&logo=istanbul)](./vitest.config.ts)
+[![Docs](https://img.shields.io/badge/Docs-developer%2F-0ea5e9?style=flat-square)](./docs/README.md)
 [![Multi-End](https://img.shields.io/badge/Multi_End-PWA%7CH5%7CDesktop-brightgreen?style=flat-square)](./docs/YYC3-M13-MultiEnd-多端适配/)
 [![PRs Welcome](https://img.shields.io/badge/🤝_PRs-Welcome-ff69b4?style=flat-square)](./CONTRIBUTING.md)
 [![Stars](https://img.shields.io/github/stars/YYC-Cube/YYC3-Administration?style=flat-square&logo=github&label=Stars)](https://github.com/YYC-Cube/YYC3-Administration)
@@ -77,6 +80,8 @@ _High Availability · High Performance · High Security · High Scalability · H
     - [🧬 架构设计](#-架构设计)
       - [五维架构理念](#五维架构理念)
       - [Provider 层级架构](#provider-层级架构)
+      - [系统架构 · 前后端与数据流](#系统架构--前后端与数据流)
+      - [关键交互 · 登录与数据同步](#关键交互--登录与数据同步)
       - [单元自治原则](#单元自治原则)
       - [CI/CD 流程](#cicd-流程)
       - [模块依赖关系](#模块依赖关系)
@@ -107,6 +112,7 @@ _High Availability · High Performance · High Security · High Scalability · H
       - [Docker Compose](#docker-compose)
       - [静态部署](#静态部署)
     - [📝 更新日志](#-更新日志)
+    - [🏅 徽章体系 · Badge System](#-徽章体系--badge-system)
     - [🏷️ 仓库标签 · Repository Topics](#️-仓库标签--repository-topics)
     - [🤝 贡献指南](#-贡献指南)
     - [🛡️ 开源治理 · 社区](#️-开源治理--社区)
@@ -115,6 +121,8 @@ _High Availability · High Performance · High Security · High Scalability · H
       - [Core Features](#core-features)
     - [🧬 Architecture](#-architecture)
       - [Provider Hierarchy](#provider-hierarchy)
+      - [System Architecture](#system-architecture)
+      - [Key Interaction · Login and Data Sync](#key-interaction--login-and-data-sync)
       - [Unit Autonomy Principle](#unit-autonomy-principle)
     - [🛠️ Tech Stack](#️-tech-stack)
     - [🚀 Quick Start](#-quick-start)
@@ -134,6 +142,7 @@ _High Availability · High Performance · High Security · High Scalability · H
       - [Docker](#docker-1)
       - [Docker Compose](#docker-compose-1)
       - [Static Hosting](#static-hosting)
+    - [🏅 Badge System](#-badge-system)
     - [📝 Changelog](#-changelog)
     - [🤝 Contributing](#-contributing)
     - [🛡️ Governance \& Community](#️-governance--community)
@@ -224,6 +233,64 @@ ErrorBoundary
 > 不再以 Provider 形式挂载。
 ```
 
+#### 系统架构 · 前后端与数据流
+
+> 图例：🖥️ 浏览器端 · 📦 交付线 ①（GitHub Pages 纯静态）· ⚙️ 交付线 ②（自托管全链）· 🗄️ 存储 · 🤖 外部服务
+
+```mermaid
+flowchart LR
+  subgraph Client["🖥️ 浏览器端 · PWA / H5 / 桌面"]
+    SPA["React 18 SPA<br/>HashRouter · 41 路由页面 · Zustand"]
+  end
+
+  subgraph Line1["📦 交付线 ① · GitHub Pages 纯静态"]
+    Pages["admin.yyc3.vip<br/>VITE_API_MODE 未置位"]
+    Local["本地演示模式<br/>IndexedDB / LocalStorage"]
+    SUP["Supabase（可选）<br/>PKCE 认证 · RLS 数据面"]
+  end
+
+  subgraph Line2["⚙️ 交付线 ② · 自托管全链"]
+    Proxy["同源反向代理<br/>/api → :8787"]
+    API["server/ · Hono API<br/>csrfOriginGuard → requireAuth → 路由"]
+    Repo["repositories<br/>属主作用域（等价 RLS）"]
+    SBox["secret-box<br/>AES-256-GCM 静态加密"]
+  end
+
+  PG[("🗄️ PostgreSQL 15<br/>6 张表 · drizzle migrations")]
+  AIP["🤖 AI 代理 / 模型提供商<br/>OpenAI · Claude · DeepSeek · Qwen"]
+
+  Pages -- "下发静态资源" --> SPA
+  SPA -- "线 ① · 本地存储" --> Local
+  SPA -. "线 ① · VITE_SUPABASE_* 齐备时" .-> SUP
+  SPA -- "线 ② · VITE_API_MODE=true<br/>fetch /api/*（httpOnly Cookie）" --> Proxy
+  Proxy --> API
+  API --> Repo
+  API --> SBox
+  Repo --> PG
+  SPA -- "VITE_AI_PROXY_URL（生产必配）" --> AIP
+```
+
+#### 关键交互 · 登录与数据同步
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as 浏览器 SPA
+  participant A as Hono API
+  participant D as PostgreSQL
+
+  B->>A: POST /auth/login（username + password，带 Origin 头）
+  A->>A: csrfOriginGuard：Origin 与 Host 同源，或在 API_ALLOWED_ORIGINS
+  A->>D: 读取用户行，argon2id 校验密码（登录限流 5 次 / 60 秒）
+  A->>B: Set-Cookie yyc3_session（JWT HS256 · httpOnly · SameSite=Strict · 7 天）
+  B->>A: GET /data/settings（自动携带 Cookie）
+  A->>A: requireAuth → verifySession（缺失 / 过期 / 密钥不符统一 401）
+  A->>D: repositories 按 session.sub 做属主作用域查询
+  A->>B: 200 + 设置数据
+  B->>A: PUT /data/docs/:scope（本地变更防抖上行）
+  A->>B: 200（非属主资源一律 404，不泄露存在性）
+```
+
 #### 单元自治原则
 
 每个功能模块遵循 **单元自治（Unit Autonomy）** 设计：
@@ -235,31 +302,30 @@ ErrorBoundary
 
 #### CI/CD 流程
 
+> 2026-12-23 按 workflow 实际行为重绘：Deploy 不再画成与 CI 并行——它由 main 上 CI
+> 成功后的 `workflow_run` 事件触发，并检出 **CI 实际验证过的提交**。
+
 ```mermaid
 flowchart LR
-  A[👨‍💻 Developer Push] --> B{分支?}
-  B -->|main / develop| C[🚀 CI Quality Gate]
-  B -->|main| D[🚀 Deploy Pages]
+  A["👨‍💻 Push / Pull Request"] --> C["🚀 CI · ci.yml"]
 
-  subgraph CI[CI - ci.yml]
-    C --> Q1[TypeCheck]
-    C --> Q2[ESLint]
-    C --> Q3[Prettier]
-    C --> Q4[Vitest 695 tests]
-    C --> Q5[Build]
-    Q1 & Q2 & Q3 & Q4 & Q5 --> F{All Pass?}
-    F -->|✅| E2E[E2E Tests]
-    F -->|❌| G[🚫 Block Merge]
+  subgraph Quality["quality · Node 22 × 24 矩阵"]
+    direction TB
+    Q0["Type check"] --> Q1["Lint"] --> Q2["Format check"]
+    Q2 --> Q3["pnpm audit --prod<br/>高危即阻断"] --> Q4["unimported 死代码门"]
+    Q4 --> Q5["madge 循环依赖门"] --> Q6["Vitest + istanbul 棘轮"]
+    Q6 --> Q7["Build"]
   end
 
-  subgraph Deploy[Deploy - deploy.yml]
-    D --> D1[Install pnpm + Node 22]
-    D --> D2[pnpm install]
-    D --> D3[pnpm build]
-    D --> D4[Upload dist/ Artifact]
-    D --> D5[Deploy to GitHub Pages]
-    D5 --> H[🌐 admin.yyc3.vip]
+  subgraph E2EJob["e2e · needs quality"]
+    direction TB
+    E1["PostgreSQL 15 service"] --> E2["build（VITE_E2E + VITE_API_MODE）"]
+    E2 --> E3["db:migrate"] --> E4["启动 API :8787 + preview :5173"] --> E5["Playwright chromium"]
   end
+
+  C --> Quality
+  Quality -- "双矩阵全绿" --> E2EJob
+  E2EJob -- "main 上 CI success" --> D["🚀 Deploy to GitHub Pages<br/>admin.yyc3.vip"]
 ```
 
 #### 模块依赖关系
@@ -338,7 +404,7 @@ graph TD
 
 #### 前置要求
 
-- **Node.js** ≥ 22.x（pnpm v11 要求 Node ≥22.13）
+- **Node.js** ≥ 22.x（pnpm v11 要求 Node ≥22.13；提交钩子使用的 lint-staged 17 要求 ≥22.22.1）
 - **pnpm** ≥ 11.0（`npm install -g pnpm`）
 - **Git** 任意版本
 
@@ -388,14 +454,29 @@ pnpm preview
 cp .env.example .env
 ```
 
-| 变量名                   | 说明                                                         | 默认值                      |
-| :----------------------- | :----------------------------------------------------------- | :-------------------------- |
-| `VITE_GHOST_MODE`        | 演示一键登录开关（仅 DEV 构建生效）                          | `true`（仅开发）            |
-| `VITE_E2E`               | E2E 自动登录旁路（由 Playwright webServer 注入，勿手动开启） | –                           |
-| `VITE_ENABLE_MOCK`       | 生产构建启用假实时数据（KPI 波动/通知流）；默认仅 DEV 开启   | `false`（生产）             |
-| `VITE_AI_PROXY_URL`      | 服务端 AI 代理地址；生产构建自动注入 CSP connect-src         | 未配置（见 `.env.example`） |
-| `VITE_SUPABASE_URL`      | Supabase 认证/数据面（P3）；与 ANON_KEY 齐备才激活真实认证   | 未配置（本地演示模式）      |
-| `VITE_SUPABASE_ANON_KEY` | 同上                                                         | 未配置                      |
+| 变量名                   | 说明                                                                                       | 默认值                      |
+| :----------------------- | :----------------------------------------------------------------------------------------- | :-------------------------- |
+| `VITE_GHOST_MODE`        | 演示一键登录开关（仅 DEV 构建生效）                                                        | `true`（仅开发）            |
+| `VITE_E2E`               | E2E 自动登录旁路（由 Playwright webServer 注入，勿手动开启）                               | –                           |
+| `VITE_ENABLE_MOCK`       | 生产构建启用假实时数据（KPI 波动/通知流）；默认仅 DEV 开启                                 | `false`（生产）             |
+| `VITE_AI_PROXY_URL`      | 服务端 AI 代理地址；生产构建自动注入 CSP connect-src                                       | 未配置（见 `.env.example`） |
+| `VITE_SUPABASE_URL`      | Supabase 认证/数据面（P3）；与 ANON_KEY 齐备才激活真实认证                                 | 未配置（本地演示模式）      |
+| `VITE_SUPABASE_ANON_KEY` | 同上                                                                                       | 未配置                      |
+| `VITE_API_MODE`          | 构建期开关：`true` 时认证与数据同步走自托管 API（交付线 ② 置位；Pages 纯静态线不置位）     | 未配置                      |
+| `VITE_SENTRY_DSN`        | Sentry 错误上报 DSN；未配置时为零开销 no-op                                                | 未配置                      |
+| `VITE_WECHAT_*`          | 微信集成（`APP_ID` / `APP_SECRET` / `TOKEN` / `ENCRYPTION_AES_KEY`，平台域微信配置页消费） | 未配置                      |
+
+服务端变量（仅 `server/` 进程读取，不进前端 bundle；模板见 `.env.example` 与 `.env.production.example`）：
+
+| 变量名                    | 说明                                                                | 必填                |
+| :------------------------ | :------------------------------------------------------------------ | :------------------ |
+| `DATABASE_URL`            | PostgreSQL 连接串                                                   | 是                  |
+| `JWT_SECRET`              | 会话签名密钥，长度 ≥ 32（`openssl rand -hex 32` 生成）              | 是                  |
+| `DATA_ENC_KEY`            | AI 密钥静态加密主密钥；缺省回落 `JWT_SECRET`（轮换时可独立更换）    | 否                  |
+| `PORT`                    | API 监听端口                                                        | 否（默认 **8787**） |
+| `COOKIE_SECURE`           | 反向代理终结 HTTPS 时置 `true`，会话 Cookie 加 `Secure`             | 视拓扑              |
+| `API_ALLOWED_ORIGINS`     | CSRF 额外放行的 Origin（逗号分隔）；代理拓扑下 Origin ≠ Host 时必配 | 视拓扑              |
+| `AUTH_RATELIMIT_DISABLED` | 关闭注册限流；**仅限本地 / E2E，生产严禁设置**                      | 否                  |
 
 > 历史上文档化但源码未消费的变量（`VITE_AI_API_BASE_URL`/`VITE_CACHE_TTL`/`VITE_RATE_LIMIT_RPS` 等）已从 `.env.example` 移除（2026-09-26 文档对齐）。
 
@@ -435,12 +516,12 @@ src/
 └── main.tsx                  # 应用入口
 
 server/                      # 自托管 API（M1 全链闭环，Hono + PostgreSQL 15）
-├── index.ts / app.ts        # 入口与 Hono 应用装配（/healthz 探针）
-├── auth/                    # 认证（JWT / argon2 密码哈希 / 限流中间件）
-├── routes/                  # 数据面路由（/data/settings、/data/ai-configs、/data/chat）
+├── index.ts / app.ts        # 入口与 Hono 应用装配（默认端口 8787 · /healthz 探针）
+├── auth/                    # 认证（JWT HS256 / argon2id 密码哈希 / CSRF Origin 守卫 / 限流）
+├── routes/                  # 数据面路由（settings · docs/:scope · ai-configs · chat/sessions · export）
 ├── contract/                # 契约层（zod schema / 错误码统一）
 ├── crypto/                  # AES-256-GCM secret-box（AI 密钥静态加密）
-└── db/                      # drizzle schema / repositories（属主作用域等价 RLS）/ migrations
+└── db/                      # drizzle schema（6 表）/ repositories（属主作用域等价 RLS）/ migrations
 ```
 
 #### 📚 文档体系地图 · Documentation Map
@@ -463,7 +544,11 @@ flowchart TD
 
   ROOT --> BE[🗄️ 后端与部署]
   BE --> BE1["RELEASE-RUNBOOK<br/>生产发布手册"]
-  BE --> BE2["backend/<br/>ADR · P0-P8 构建记录"]
+  BE --> BE2["backend/<br/>ADR-0001…0003 · P0–P4 · M1/M2 构建记录"]
+
+  ROOT --> DEV["👨‍💻 开发者文档"]
+  DEV --> DEV0["docs/README.md<br/>文档总索引"]
+  DEV --> DEV1["developer/<br/>快速开始 · 环境配置 · 项目结构 · 架构<br/>规范 · 构建测试 · 调试 · 发布 · FAQ · API"]
 
   MOD --> M1["M02 导航系统"]
   MOD --> M2["M03 主题系统"]
@@ -479,7 +564,7 @@ flowchart TD
   MOD --> M13["M13 MultiEnd 多端适配"]
 
   DES --> DES1["design-references"]
-  DES --> DES2["advanced-features / mvp-expansion"]
+  DES --> DES2["mvp-expansion<br/>功能扩展规划"]
 
   OPS --> OPS1["YYC3-闭环审核-报告建议"]
   OPS --> OPS2["yyc3-family-ai-agents"]
@@ -487,14 +572,15 @@ flowchart TD
   ARC --> ARC1["archive（历史会话）"]
 ```
 
-| 图标 | 文档域     | 目录                                                      | 用途                                              |
-| :--: | :--------- | :-------------------------------------------------------- | :------------------------------------------------ |
-|  🧭  | 规范与治理 | `YYC3-团队通用-标规文档`、`YYC3-M01-Guidelines-开发规范`  | AI 协同开发流程、编码规范基线                     |
-|  🗄️  | 后端与部署 | `RELEASE-RUNBOOK.md`、`backend/`                          | 生产发布手册、ADR 与 P0-P8 后端构建记录           |
-|  🎨  | 设计与参考 | `design-references`、`advanced-features`、`mvp-expansion` | 视觉参考、进阶能力、MVP 扩展规划                  |
-|  🧩  | 模块体系   | `YYC3-M02 … M13`                                          | 导航/主题/测试/功能/财务/多端等 13 个专项模块文档 |
-|  🔒  | 审核与交付 | `YYC3-闭环审核-报告建议`、`yyc3-family-ai-agents`         | 五维闭环审核报告、智能体族谱                      |
-|  🗄️  | 归档       | `archive`                                                 | 历史会话存档（跨会话上下文衔接）                  |
+| 图标 | 文档域     | 目录                                                     | 用途                                                                   |
+| :--: | :--------- | :------------------------------------------------------- | :--------------------------------------------------------------------- |
+|  🧭  | 规范与治理 | `YYC3-团队通用-标规文档`、`YYC3-M01-Guidelines-开发规范` | AI 协同开发流程、编码规范基线                                          |
+|  🗄️  | 后端与部署 | `RELEASE-RUNBOOK.md`、`backend/`                         | 生产发布手册、ADR 与 P0–P4 / M1 / M2 后端构建记录                      |
+|  👨‍💻  | 开发者文档 | `README.md`（文档总索引）、`developer/`                  | 快速开始 → 环境配置 → 开发规范 → 构建测试 → 调试 → 发布 的全套开发文档 |
+|  🎨  | 设计与参考 | `design-references`、`mvp-expansion`                     | 代理参考实现与数据面 Runbook、功能扩展规划                             |
+|  🧩  | 模块体系   | `YYC3-M02 … M13`                                         | 导航/主题/测试/功能/财务/多端等 13 个专项模块文档                      |
+|  🔒  | 审核与交付 | `YYC3-闭环审核-报告建议`、`yyc3-family-ai-agents`        | 五维闭环审核报告、智能体族谱                                           |
+|  🗄️  | 归档       | `archive`                                                | 历史会话存档（跨会话上下文衔接）                                       |
 
 ---
 
@@ -620,10 +706,10 @@ pnpm test:e2e:ui
 ```
 
 - **Vitest**: 单元测试 + 组件测试（82 文件 / 948 用例 / 0 失败；2026-12-23 实测）
-- **Playwright**: E2E 测试（9 个 spec / 65 用例，Chromium 全绿 + 跳过 9；CI 含 PR 触发，M1 全链走自托管 API + PostgreSQL）
+- **Playwright**: E2E 测试（9 个 spec / 75 用例；CI 运行 chromium 项目：**74 通过 + 1 跳过**，2026-12-23 run 51224698123 实测；M1 全链与越权演练走自托管 API + PostgreSQL）
 - **多端适配测试**: 覆盖断点系统、平台检测、离线存储
 - **覆盖率（双口径，F-12）**：`@vitest/coverage-istanbul`
-  - 排除口径（CI 棘轮门禁，E2E 覆盖的大型 UI 页面不计入分母）：S 92.5% / B 85.8% / F 90.5% / L 94.2%（85×4 门禁达标）
+  - 排除口径（CI 棘轮门禁，E2E 覆盖的大型 UI 页面不计入分母）：S 92.5% / B 85.8% / F 90.5% / L 94.2%（门禁阈值 S/F/L ≥ 85、B ≥ 84，只升不降）
   - 全口径（诚实公示，`pnpm test:coverage:all`，全部业务页面计入）：S 37.8% / B 24.2% / F 31.9% / L 37.7%
   - 目标：核心路径 ≥60%（排除口径，**已达成**）
 - **静态门禁（CI）**: unimported 死代码/死依赖 0 容忍、madge 循环依赖 0 容忍、`pnpm audit --prod --audit-level high` 供应链门
@@ -644,16 +730,16 @@ pnpm test:e2e:ui
 #### 自托管后端（M1 全链线）
 
 ```bash
-# API 服务（Hono，@hono/node-server）：默认端口 3171
+# API 服务（Hono，@hono/node-server）：默认端口 8787（PORT 可覆盖）
 cp .env.production.example .env.production   # 填入真实值（真值不入仓库）
 pnpm db:migrate                              # drizzle 官方 migrator 幂等迁移
 pnpm start:server                            # 生产启动（/healthz 探针）
 
-# 容器线（可选）
-docker build -f Dockerfile.server -t yyc3-admin-server .
-docker compose up -d
+# 容器线（app 镜像来自 GHCR；api + db 在 server profile 下）
+docker compose --profile server up -d        # db → 127.0.0.1:55432 · api → :8787
 ```
 
+> 前端经同源反向代理把 `/api` 转发到 8787（开发与 preview 由 Vite 代理代劳），勿把 API 端口直接暴露公网。
 > 生产环境变量模板见 `.env.production.example`；发布/回滚/巡检/恢复演练流程见 [`docs/RELEASE-RUNBOOK.md`](./docs/RELEASE-RUNBOOK.md)。
 
 #### Docker
@@ -697,6 +783,21 @@ pnpm build
 > 详见 [CHANGELOG](./CHANGELOG.md)
 
 ---
+
+### 🏅 徽章体系 · Badge System
+
+> 徽章按用途分七组：**自动型**取自 GitHub / Actions 实时数据，**静态型**随版本手动同步。
+> 静态徽章中的用例数、版本号在每次发版时更新（见 [CHANGELOG](./CHANGELOG.md)）。
+
+| 分组          | 徽章                                                                                | 数据来源                                                 | 类型        |
+| :------------ | :---------------------------------------------------------------------------------- | :------------------------------------------------------- | :---------- |
+| 📦 版本与许可 | Version · Release · License                                                         | `package.json` / GitHub Releases / `LICENSE`             | 自动 + 静态 |
+| 🔁 流水线状态 | CI · Deploy · CodeQL                                                                | GitHub Actions（`ci.yml` / `deploy.yml` / `codeql.yml`） | 自动        |
+| 🧰 技术栈     | React · TypeScript · Vite · Tailwind · pnpm · Zustand · shadcn/ui · Radix · Motion  | `package.json` 依赖                                      | 静态        |
+| ✅ 质量门禁   | ESLint · Prettier · TypeCheck · Vitest · Tests · Coverage Gate                      | CI quality job；门禁阈值取自 `vitest.config.ts`          | 静态        |
+| 📈 仓库活跃度 | Stars · Contributors · Last Commit · Code Size · Repo Size · Top Language           | GitHub API                                               | 自动        |
+| 🤝 社区健康   | Contributing · Code of Conduct · Security Policy · Issues · Changelog · PRs Welcome | 仓库根目录治理文件                                       | 静态        |
+| 🌐 站点与文档 | Live · Domain · Multi-End · Docs                                                    | `admin.yyc3.vip` / `docs/`                               | 静态        |
 
 ### 🏷️ 仓库标签 · Repository Topics
 
@@ -807,6 +908,64 @@ ErrorBoundary
 > no longer mounted as a Provider.
 ```
 
+#### System Architecture
+
+> Legend: 🖥️ browser · 📦 delivery line ① (GitHub Pages, static only) · ⚙️ delivery line ② (self-hosted full chain) · 🗄️ storage · 🤖 external services
+
+```mermaid
+flowchart LR
+  subgraph Client["🖥️ Browser · PWA / H5 / Desktop"]
+    SPA["React 18 SPA<br/>HashRouter · 41 routed pages · Zustand"]
+  end
+
+  subgraph Line1["📦 Line ① · GitHub Pages static"]
+    Pages["admin.yyc3.vip<br/>VITE_API_MODE unset"]
+    Local["Local demo mode<br/>IndexedDB / LocalStorage"]
+    SUP["Supabase (optional)<br/>PKCE auth · RLS data plane"]
+  end
+
+  subgraph Line2["⚙️ Line ② · Self-hosted full chain"]
+    Proxy["Same-origin reverse proxy<br/>/api → :8787"]
+    API["server/ · Hono API<br/>csrfOriginGuard → requireAuth → routes"]
+    Repo["repositories<br/>owner-scoped (RLS equivalent)"]
+    SBox["secret-box<br/>AES-256-GCM at rest"]
+  end
+
+  PG[("🗄️ PostgreSQL 15<br/>6 tables · drizzle migrations")]
+  AIP["🤖 AI proxy / model providers<br/>OpenAI · Claude · DeepSeek · Qwen"]
+
+  Pages -- "serves static assets" --> SPA
+  SPA -- "① local storage" --> Local
+  SPA -. "① when VITE_SUPABASE_* set" .-> SUP
+  SPA -- "② VITE_API_MODE=true<br/>fetch /api/* (httpOnly cookie)" --> Proxy
+  Proxy --> API
+  API --> Repo
+  API --> SBox
+  Repo --> PG
+  SPA -- "VITE_AI_PROXY_URL (required in prod)" --> AIP
+```
+
+#### Key Interaction · Login and Data Sync
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser SPA
+  participant A as Hono API
+  participant D as PostgreSQL
+
+  B->>A: POST /auth/login (username + password, Origin header)
+  A->>A: csrfOriginGuard: Origin host === Host, or in API_ALLOWED_ORIGINS
+  A->>D: load user row, verify password with argon2id (5 logins / 60 s)
+  A->>B: Set-Cookie yyc3_session (JWT HS256 · httpOnly · SameSite=Strict · 7 days)
+  B->>A: GET /data/settings (cookie sent automatically)
+  A->>A: requireAuth → verifySession (missing / expired / bad key → 401)
+  A->>D: repositories query scoped to session.sub
+  A->>B: 200 + settings
+  B->>A: PUT /data/docs/:scope (debounced upload of local changes)
+  A->>B: 200 (resources owned by others → 404, no existence leak)
+```
+
 #### Unit Autonomy Principle
 
 Each module follows **Unit Autonomy** design:
@@ -884,14 +1043,29 @@ Copy `.env.example` to `.env` and adjust as needed:
 cp .env.example .env
 ```
 
-| Variable                 | Description                                                        | Default                    |
-| :----------------------- | :----------------------------------------------------------------- | :------------------------- |
-| `VITE_GHOST_MODE`        | Demo one-click login (DEV builds only)                             | `true` (dev only)          |
-| `VITE_E2E`               | E2E auto-login bypass (injected by Playwright webServer)           | –                          |
-| `VITE_ENABLE_MOCK`       | Enable mock realtime data in production builds (DEV on by default) | `false` (production)       |
-| `VITE_AI_PROXY_URL`      | Server-side AI proxy; auto-injected into CSP connect-src on build  | unset (see `.env.example`) |
-| `VITE_SUPABASE_URL`      | Supabase auth/data plane (P3); real auth only when both are set    | unset (local demo mode)    |
-| `VITE_SUPABASE_ANON_KEY` | See above                                                          | unset                      |
+| Variable                 | Description                                                                                                                | Default                    |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------- | :------------------------- |
+| `VITE_GHOST_MODE`        | Demo one-click login (DEV builds only)                                                                                     | `true` (dev only)          |
+| `VITE_E2E`               | E2E auto-login bypass (injected by Playwright webServer)                                                                   | –                          |
+| `VITE_ENABLE_MOCK`       | Enable mock realtime data in production builds (DEV on by default)                                                         | `false` (production)       |
+| `VITE_AI_PROXY_URL`      | Server-side AI proxy; auto-injected into CSP connect-src on build                                                          | unset (see `.env.example`) |
+| `VITE_SUPABASE_URL`      | Supabase auth/data plane (P3); real auth only when both are set                                                            | unset (local demo mode)    |
+| `VITE_SUPABASE_ANON_KEY` | See above                                                                                                                  | unset                      |
+| `VITE_API_MODE`          | Build-time switch: `true` routes auth & data sync through the self-hosted API (line ②; unset on the Pages static line)     | unset                      |
+| `VITE_SENTRY_DSN`        | Sentry error-reporting DSN; zero-cost no-op when unset                                                                     | unset                      |
+| `VITE_WECHAT_*`          | WeChat integration (`APP_ID` / `APP_SECRET` / `TOKEN` / `ENCRYPTION_AES_KEY`, consumed by the platform WeChat config page) | unset                      |
+
+Server-side variables (read only by the `server/` process, never bundled into the frontend; templates in `.env.example` and `.env.production.example`):
+
+| Variable                  | Description                                                                                      | Required              |
+| :------------------------ | :----------------------------------------------------------------------------------------------- | :-------------------- |
+| `DATABASE_URL`            | PostgreSQL connection string                                                                     | yes                   |
+| `JWT_SECRET`              | Session signing key, ≥ 32 chars (`openssl rand -hex 32`)                                         | yes                   |
+| `DATA_ENC_KEY`            | Master key for AI-key encryption at rest; falls back to `JWT_SECRET`                             | no                    |
+| `PORT`                    | API listen port                                                                                  | no (default **8787**) |
+| `COOKIE_SECURE`           | Set `true` when TLS terminates at the reverse proxy (adds `Secure` to cookie)                    | depends on topology   |
+| `API_ALLOWED_ORIGINS`     | Extra Origins allowed through CSRF (comma-separated); required when Origin ≠ Host behind a proxy | depends on topology   |
+| `AUTH_RATELIMIT_DISABLED` | Disables the register rate limit; **local / E2E only, never in production**                      | no                    |
 
 > Variables historically documented but never consumed in source (`VITE_AI_API_BASE_URL`/`VITE_CACHE_TTL`/`VITE_RATE_LIMIT_RPS`, etc.) were removed from `.env.example` (2026-09-26 doc alignment).
 
@@ -931,12 +1105,12 @@ src/
 └── main.tsx                  # App entry
 
 server/                      # Self-hosted API (M1 full-chain closed; Hono + PostgreSQL 15)
-├── index.ts / app.ts        # Entry & Hono app assembly (/healthz probe)
-├── auth/                    # Auth (JWT / argon2 password hashing / rate limit)
-├── routes/                  # Data-plane routes (/data/settings, /data/ai-configs, /data/chat)
+├── index.ts / app.ts        # Entry & Hono app assembly (default port 8787 · /healthz probe)
+├── auth/                    # Auth (JWT HS256 / argon2id hashing / CSRF Origin guard / rate limit)
+├── routes/                  # Data-plane routes (settings · docs/:scope · ai-configs · chat/sessions · export)
 ├── contract/                # Contract layer (zod schemas / unified errors)
 ├── crypto/                  # AES-256-GCM secret-box (AI key encryption at rest)
-└── db/                      # drizzle schema / repositories (owner-scoped) / migrations
+└── db/                      # drizzle schema (6 tables) / repositories (owner-scoped) / migrations
 ```
 
 ---
@@ -1035,9 +1209,9 @@ pnpm test:e2e:ui
 ```
 
 - **Vitest**: Unit + component tests (82 files / 948 tests / 0 failures; measured 2026-12-23)
-- **Playwright**: E2E (9 specs / 65 cases; Chromium green with 9 skipped; CI runs on PRs too; M1 full-chain runs against the self-hosted API + PostgreSQL)
+- **Playwright**: E2E (9 specs / 75 cases; CI runs the chromium project: **74 passed + 1 skipped**, measured 2026-12-23 on run 51224698123; the M1 full-chain and authz drills run against the self-hosted API + PostgreSQL)
 - **Coverage (dual-scope, F-12)**: `@vitest/coverage-istanbul` (measured 2026-12-23)
-  - Excluded scope (CI ratchet gate; large E2E-covered UI pages out of denominator): S 92.5% / B 85.8% / F 90.5% / L 94.2% (85×4 gate met)
+  - Excluded scope (CI ratchet gate; large E2E-covered UI pages out of denominator): S 92.5% / B 85.8% / F 90.5% / L 94.2% (gate: S/F/L ≥ 85, B ≥ 84, ratchet-only-up)
   - Full scope (honest disclosure, `pnpm test:coverage:all`, all business pages included): S 37.8% / B 24.2% / F 31.9% / L 37.7%
   - Target: ≥60% core paths (excluded scope, **met**)
 - **Static gates (CI)**: unimported dead-code/unused-deps zero tolerance, madge circular-dependency zero tolerance, `pnpm audit --prod --audit-level high` supply-chain gate
@@ -1058,16 +1232,16 @@ pnpm test:e2e:ui
 #### Self-hosted backend (M1 full-chain line)
 
 ```bash
-# API service (Hono, @hono/node-server): default port 3171
+# API service (Hono, @hono/node-server): default port 8787 (override with PORT)
 cp .env.production.example .env.production   # fill real values (never committed)
 pnpm db:migrate                              # idempotent drizzle migrator
 pnpm start:server                            # production start (/healthz probe)
 
-# Container line (optional)
-docker build -f Dockerfile.server -t yyc3-admin-server .
-docker compose up -d
+# Container line (app image from GHCR; api + db under the server profile)
+docker compose --profile server up -d        # db → 127.0.0.1:55432 · api → :8787
 ```
 
+> The frontend reaches the API through a same-origin reverse proxy for `/api` (dev & preview use the Vite proxy); never expose the API port to the public internet directly.
 > Production env template: `.env.production.example`; release/rollback/inspection flows: [`docs/RELEASE-RUNBOOK.md`](./docs/RELEASE-RUNBOOK.md).
 
 #### Docker
@@ -1092,6 +1266,21 @@ pnpm build
 ```
 
 ---
+
+### 🏅 Badge System
+
+> Badges fall into seven groups: **dynamic** ones reflect live GitHub / Actions data, **static** ones are synced by hand on each release.
+> Test counts and version numbers inside static badges are updated at every release (see [CHANGELOG](./CHANGELOG.md)).
+
+| Group                | Badges                                                                              | Source                                                  | Kind             |
+| :------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------ | :--------------- |
+| 📦 Version & License | Version · Release · License                                                         | `package.json` / GitHub Releases / `LICENSE`            | dynamic + static |
+| 🔁 Pipeline Status   | CI · Deploy · CodeQL                                                                | GitHub Actions (`ci.yml` / `deploy.yml` / `codeql.yml`) | dynamic          |
+| 🧰 Tech Stack        | React · TypeScript · Vite · Tailwind · pnpm · Zustand · shadcn/ui · Radix · Motion  | `package.json` dependencies                             | static           |
+| ✅ Quality Gates     | ESLint · Prettier · TypeCheck · Vitest · Tests · Coverage Gate                      | CI quality job; thresholds from `vitest.config.ts`      | static           |
+| 📈 Repository Health | Stars · Contributors · Last Commit · Code Size · Repo Size · Top Language           | GitHub API                                              | dynamic          |
+| 🤝 Community Health  | Contributing · Code of Conduct · Security Policy · Issues · Changelog · PRs Welcome | governance files in the repo root                       | static           |
+| 🌐 Site & Docs       | Live · Domain · Multi-End · Docs                                                    | `admin.yyc3.vip` / `docs/`                              | static           |
 
 ### 📝 Changelog
 

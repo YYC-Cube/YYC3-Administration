@@ -21,15 +21,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   输出名），去多余 fromJSON；该 workflow 自 #70 上线起对每个 Dependabot PR 必挂，
   自动合并从未实际生效（run 51220654003 取证）；`fetch-metadata@v2.5.0` 以 SHA 固定
 
+### Fixed（主干恢复 · #88）
+
+> 2026-12-23 #73 / #74 / #75 / #80 在各自 CI 未通过的状态下被合入，main 连续 4 次红盘。
+
+- **lucide-react 1.x**：移除品牌图标后 typecheck 失败；`model-settings-provider-card.tsx`
+  中从未使用的 `Github` 导入删除
+- **@vitejs/plugin-react 退回 5.2.0**：6.x 的 peer 仅支持 Vite ^8，而仓库为 vitest 稳定性把 vite
+  钉在 6.4.x，导致 `vite build` 与 vitest 配置加载同时失败（`ERR_PACKAGE_PATH_NOT_EXPORTED: vite/internal`）；
+  `dependabot.yml` 忽略其 `semver-major`，防止每周重现
+- **锁文件修复**：多个依赖 PR 连续合并后 `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`
+  （plugin-react 的 peer 键引用 `yaml@2.9.0`，实际条目为 `yaml@2.9.1`），重新解析对齐
+
+### Added（CI · 文档）
+
+- **`ci-sync.yml` 主干同步守卫**：自动合并以 `GITHUB_TOKEN` 启用，GitHub 不为该 token 产生的事件
+  触发新的 workflow run，自动合入 main 的提交因此不触发主干 CI / Deploy。守卫每 15 分钟维护
+  「main HEAD 的主干 CI 已成功，且其后有成功的 Deploy」：缺主干 CI 记录则经 `workflow_dispatch`
+  补跑（`ci.yml` 新增该触发器）；Deploy 未触发则手动触发；Deploy 失败则重跑一次，再失败告警停手
+- `dependabot.yml` 忽略 `vite` 的 `semver-major`（与 overrides 钉扎 6.4.x 矛盾）
+- **文档总索引 `docs/README.md`** 与 **`docs/developer/` 开发者文档**（10 篇：快速开始、环境配置、
+  项目结构、架构说明、开发规范、构建与测试、调试、发布、常见问题、API 参考），内容对照源码核实
+
 ### Changed（文档 · 社区健康）
 
-- README：顶图统一为 `public/yyc3-family.png`（原尺寸）；标规品牌标语（言启象限 | 语枢未来）
-  与页脚品牌尾对齐 `docs/YYC3-团队通用-标规文档`；测试/覆盖率/技术栈版本号刷新为
-  2026-12-23 实测（82 文件 / 948 用例；排除口径 S 92.5 / B 85.8 / F 90.5 / L 94.2，
-  全口径 S 37.8 / B 24.2 / F 31.9 / L 37.7）；新增仓库标签章节与自托管后端部署线说明
-- SECURITY.md 发布线 v1.0.4 → v1.0.7；CONTRIBUTING.md 项目名/PR 目标分支/覆盖率门禁对齐实际
-- `.env.production.example` 入库（内网拓扑占位符化）；`.gitignore` 补 `.mimosa/`（本地扫描工具目录）
-- GitHub 仓库 topics 扩充至 18 个（react/vite/tailwindcss/pwa/hono/drizzle-orm 等）
+- README：顶图统一为 `public/yyc3-family.png`（1800×450 原尺寸）；标规品牌标语（言启象限 | 语枢未来）
+  与页脚品牌尾对齐 `docs/YYC3-团队通用-标规文档`；新增系统架构图、登录与数据同步时序图、
+  徽章体系说明与仓库标签章节；CI/CD 流程图按 workflow 实际行为重绘（Deploy 由 CI 成功触发）
+- README 数字刷新为 2026-12-23 实测：单测 82 文件 / 948 用例；E2E 9 spec / 74 通过 + 1 跳过；
+  排除口径 S 92.5 / B 85.8 / F 90.5 / L 94.2，全口径 S 37.8 / B 24.2 / F 31.9 / L 37.7
+- README 环境变量补全：新增 `VITE_API_MODE` / `VITE_SENTRY_DSN` / `VITE_WECHAT_*` 与服务端 7 个变量；
+  自托管后端默认端口更正为 8787，容器栈启动命令更正为 `docker compose --profile server up -d`
+- SECURITY.md 发布线 v1.0.4 → v1.0.7；CONTRIBUTING.md 项目名 / PR 目标分支 / 覆盖率门禁对齐实际
+- `.env.production.example` 入库（占位符化）并补齐会话、加密与反向代理拓扑变量
+- `.gitignore` 补 `.mimosa/`；GitHub 仓库 topics 扩充至 18 个
 
 ## [1.0.7] - 2026-11-12
 

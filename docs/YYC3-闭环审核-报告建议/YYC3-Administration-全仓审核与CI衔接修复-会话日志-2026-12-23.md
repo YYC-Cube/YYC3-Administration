@@ -1,8 +1,8 @@
 ---
 @file: YYC3-Administration-全仓审核与CI衔接修复-会话日志-2026-12-23.md
-@description: 全仓深度审核、供应链漏洞闭环、dependabot 自动合并修复、README 标规对齐全程留痕
+@description: 全仓深度审核、供应链漏洞闭环、dependabot 自动合并修复、主干红盘恢复、标规对齐的全程留痕（含本人失误的更正记录）
 @author: YanYuCloudCube Team
-@version: v1.0.0
+@version: v1.1.0
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -22,100 +22,245 @@
 
 ## 核心理念
 
-**五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能
-**五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化
-**五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化
+**五高架构**：高可用 | 高性能 | 高安全 | 高扩展 | 高智能  
+**五标体系**：标准化 | 规范化 | 自动化 | 可视化 | 智能化  
+**五化转型**：流程化 | 数字化 | 生态化 | 工具化 | 服务化  
 **五维评估**：时间维 | 空间维 | 属性维 | 事件维 | 关联维
+
+---
+
+## 文档概述
+
+本文是 2026-12-23 一次完整工作会话的留痕，时间一律为 UTC。v1.1.0 相对首版（随 PR #87 合入）的更正见 [§八](#八更正记录)。
 
 ---
 
 ## 一、任务目标
 
-1. 基于底层代码深度了解项目全局，分析、审核、测试并生成总结报告。
-2. 衔接远程 CI 失败：拉取/分析失败日志，定位原因，修复并验证。
-3. 按标规（`docs/YYC3-团队通用-标规文档`）统一 README、文档架构与社区健康文件。
-4. 输出问题清单、修复记录、建议文档，全程留痕。
+1. 基于底层代码了解项目全局，分析、审核、测试并输出报告。
+2. 衔接远程 CI 失败：定位、修复、验证。
+3. 按标规统一 README、文档架构与社区健康文件。
+4. 全程留痕。
+
+---
 
 ## 二、扫描范围
 
-- 仓库根：`package.json`（v1.0.7，pnpm 11，82 单测文件/948 用例 + 9 E2E spec）
-- 入口/核心：`src/main.tsx` → `src/app/`（壳层 41 页路由）→ `src/features/`（10 业务域）；`server/`（Hono 自托管 API：auth/routes/contract/crypto/db）
-- CI/CD：`.github/workflows/` 8 个 workflow（ci/codeql/deploy/docker-release/docker-smoke/uptime/ci-stall/dependabot-auto-merge）
-- 文档：`docs/`（标规、M01-M13 模块、backend ADR、RELEASE-RUNBOOK、闭环审核报告）
-- 社区文件：LICENSE / CODE_OF_CONDUCT / CONTRIBUTING / SECURITY / CHANGELOG
+- **前端**：`src/main.tsx` → `src/app/App.tsx`（Provider 树、HashRouter）→ 10 个业务域、41 个路由页面（`PageId` 联合类型）；
+  `src/stores`、`src/services`、`src/lib`、`src/multi-end`。
+- **后端**：`server/`（Hono）：`index.ts`、`app.ts`、`auth/*`、`routes/data.ts`、`contract/*`、`crypto/secret-box.ts`、`db/*`（6 表、2 个迁移）。
+- **配置**：`package.json`、`pnpm-workspace.yaml`、`.npmrc`、`vite.config.ts`、`vitest.config.ts`、`playwright.config.ts`、
+  `drizzle.config.ts`、`tsconfig.json`、`eslint.config.js`、`Dockerfile`、`Dockerfile.server`、`docker-compose.yml`。
+- **CI/CD**：`.github/workflows/`（8 个）与 `.github/dependabot.yml`。
+- **文档**：`docs/`（195 个被跟踪文件）、根目录 README 与四份社区健康文件。
 
-## 三、远程 CI 失败定位（取证）
+---
 
-| 失败                                | Run                                          | 根因                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CI `Supply-chain audit (prod deps)` | 51220654000（PR #85）、51076421909（PR #84） | `pnpm audit --prod --audit-level high` 检出 4 漏洞：dompurify <3.5.0（GHSA-hrxw-jjj6-2g2j，high，经 @monaco-editor/react>monaco-editor 传递）+ dompurify <3.4.18（GHSA-qm7q-q8h9-jg8q，moderate）+ es-toolkit <1.53.1（GHSA-mc5p-3gj7-h877，high，recharts 传递）+ hono <4.13.26（GHSA-fchq-xxfc-3c5m，low，直依）。均为 12 月下旬新披露公告，main 最后一次 CI（11-28）时点尚未披露 |
-| `Dependabot auto-merge`             | 51220654003（PR #85）、51076421912（PR #84） | `fromJSON(steps.meta.outputs.update_type)`：fetch-metadata v2 输出名实为 `update-type`（连字符，已核对上游 action.yml），下划线名恒为空 → `fromJSON('')` 抛 JsonReaderException（Path '', line 0, position 0）。自 #70 上线（11-28）起自动合并从未实际生效                                                                                                                          |
+## 三、时间线
 
-## 四、修复记录
+| 时间（UTC） | 事件                                                                                                                         |
+| :---------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| 01:40       | Dependabot PR #84 / #85 的 `CI` 与 `Dependabot auto-merge` 双双失败                                                          |
+| 02:05       | PR #86 创建：供应链 4 漏洞闭环 + 自动合并 workflow 修复                                                                      |
+| 02:15       | #86 的 CI 全绿（quality 22 / 24 + e2e 5m49s）→ 合入 main（`58b2cd5`）                                                        |
+| 02:24       | main CI success → Deploy success（生产更新到 `58b2cd5`）                                                                     |
+| 02:27–02:50 | `Dependabot auto-merge` 在 10 个 PR 上 success（此前每个必挂）                                                               |
+| 02:35–02:58 | #83 / #84 / #76 / #79 经自动合并进入 main——**均未触发主干 CI / Deploy**                                                      |
+| 03:21–03:23 | 维护者依次合并 #87 / #82 / #73 / #74 / #75 / #80，全部触发主干 CI                                                            |
+| 03:21:46 起 | #73 起主干 CI 连续 4 次 failure；对应的 Deploy 被正确跳过                                                                    |
+| 03:29–03:31 | #87（`ef29e63`）、#82（`2e3185d`）两个提交的主干 CI success → Deploy success                                                 |
+| 03:33–03:44 | 本地复现三处原因 → PR #88；quality 22 / 24 + e2e 全绿（见 [§五](#五ci-失败定位第二批主干红盘与修复)）                        |
+| 03:47       | #88 合入 `95cf26b`，主干 CI 触发                                                                                             |
+| 03:52–03:57 | `95cf26b` 主干 CI success（e2e 5m29s）→ Deploy success，部署 `95cf26b`——**主干恢复绿盘，生产与 main 同步**                   |
+| 04:00       | #89（`ci-sync.yml` 守卫初版）合入 `2b6f78c`                                                                                  |
+| 04:01–04:15 | 手动 `workflow_dispatch` 触发主干 CI 以验证补跑链路；期间一次 Deploy 瞬时失败（见 [§六](#六自动合并后的主干漂移第三类问题)） |
+| 04:19       | 守卫 v2（#93，补 Deploy 自愈）与 #94（忽略 vite 大版本）开 PR                                                                |
 
-### 4.1 供应链漏洞闭环（分支 `fix/supply-chain-audit-2026-12`，PR #86）
+---
 
-| 文件                                          | 变更                                                                                                                          | 原因                                                                                                                      | 验证                                                                             |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm-workspace.yaml`                         | overrides：`dompurify@<3.5.2: 3.5.2`、`es-toolkit@<1.53.1: 1.54.0`（沿用既有钉扎惯例，注释补充 2026-12-23 批次来源）          | 传递依赖漏洞钉扎；pnpm 11 不再读 package.json `pnpm` 字段，配置必须在 workspace yaml                                      | 本地 `pnpm audit --prod --audit-level high` → **No known vulnerabilities found** |
-| `package.json`                                | `hono ^4.13.22 → ^4.13.27`                                                                                                    | 4.13.28 发布于 2026-12-22，触发自身 24h 供应链冷却期（minimumReleaseAge=1440），取满足冷却期的 4.13.27（≥4.13.26 补丁线） | 同上 + `pnpm ls` 确认解析版本                                                    |
-| `pnpm-lock.yaml`                              | 随上述重解析（diff 仅含 3 目标包）                                                                                            | frozen-lockfile 可复现                                                                                                    | diff 范围核查                                                                    |
-| `.github/workflows/dependabot-auto-merge.yml` | `update_type` → `update-type`；去 fromJSON（contains 直接匹配字符串）；`dependabot/fetch-metadata@21025c7…`（v2.5.0）SHA 固定 | 输出名修正 + 供应链加固惯例对齐                                                                                           | 远程 CI（对 workflow 的验证靠下一个 Dependabot PR 触发，见 §六遗留）             |
+## 四、CI 失败定位（第一批：供应链与自动合并）
 
-**本地全套验证（对应 CI quality job 7 步）**：typecheck ✅ / lint ✅（90 warnings ≤ 320）/ format:check ✅ / unimported（仅 CI 已记录的 monaco `?worker` 误报，CI 以计数判定）/ madge 无循环 ✅ / test:coverage ✅（S 92.52 / B 85.8 / F 90.48 / L 94.21，85×4 门禁达标）/ build ✅（PWA precache 92 entries）。单测 82 文件 948 用例全绿（29.7s）。
+| 失败                                  | Run                                    | 根因                                                                                                                                                                                                                                                                                      |
+| :------------------------------------ | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CI · Supply-chain audit (prod deps)` | 51220654000（#85）、51076421909（#84） | `pnpm audit --prod --audit-level high` 检出 4 个 12 月下旬新披露的 GHSA：dompurify <3.5.0（high）与 <3.4.18（moderate），经 `@monaco-editor/react > monaco-editor` 传递；es-toolkit <1.53.1（high），recharts 传递；hono <4.13.26（low），直依。main 上一次 CI（11-28）时这些公告尚未披露 |
+| `Dependabot auto-merge`               | 51220654003（#85）、51076421912（#84） | 条件写作 `fromJSON(steps.meta.outputs.update_type)`。fetch-metadata v2 的输出名是 `update-type`（连字符，已核对上游 `action.yml`）；下划线名恒为空 → `fromJSON('')` 抛 JsonReaderException。**自 #70 上线起该 workflow 对每个 Dependabot PR 必挂，自动合并从未生效**                      |
 
-### 4.2 本机环境适配（不入库）
+---
 
-`~/.npmrc` 将 `@yyc3` scope 路由到本机私有镜像 `192.168.3.45:8007`，该镜像上游对 `@yyc3/i18n-core` 返回 404（"package does not exist on uplink"）。会话内以项目 `.npmrc` 临时追加 `@yyc3:registry=https://registry.npmjs.org/` 完成安装，**提交前已还原**（git diff 核查 .npmrc 干净）。镜像本身待修复（见遗留问题）。
+## 五、CI 失败定位（第二批：主干红盘）与修复
 
-## 五、文档与社区健康文件变更（分支 `docs/readme-标规对齐-2026-12`）
+**现象**：main 自 `9496781` 起连续 4 次 CI failure，Deploy 被跳过；生产停在 `2e3185d`，main 其后 4 个提交未通过 CI。
 
-| 文件                      | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `README.md`               | 顶图统一为 `public/yyc3-family.png`（1800×450 原尺寸比例，width=100%）；新增标规品牌头/尾（言启象限 \| 语枢未来 + 万象归元于云枢 + © 2025-2026）；技术栈表/徽章版本刷新（Vite 6.4.5、Tailwind 4.3.5、Zustand 5.1.0、Motion 14.14、Recharts 3.11.1、Monaco 0.58）；测试数字实测刷新（82 文件/948 用例；覆盖率双口径 2026-12-23 实测）；新增 `server/` 目录说明（中英）、自托管后端部署小节（中英）、`🏷️ 仓库标签` 章节（18 topics 徽章 + 关键词行）；文档体系地图补 M04/RELEASE-RUNBOOK/backend 节点 |
-| `SECURITY.md`             | 发布线 v1.0.4 → v1.0.7（陈旧修正）                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `CONTRIBUTING.md`         | 项目名补曾用名；PR 目标分支 `develop` → `main`（对齐实际）；覆盖率目标 → istanbul 85×4 棘轮门禁（对齐实际）                                                                                                                                                                                                                                                                                                                                                                                         |
-| `CHANGELOG.md`            | 新增 `[Unreleased]` 段：供应链修复批次 + 文档/社区健康变更                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `.gitignore`              | 补 `.mimosa/`（本地安全扫描工具运行目录，与 `.video_agent/` 同类）                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `.env.production.example` | 入库并占位符化：原稿含内网 IP `192.168.3.45:5433`、NAS 路径、真实账号名——公开仓库不暴露内网拓扑，改为 `<DB_HOST>`/`<DB_APP_USER>`/`<DB_PORT>` 占位符，真值指引保留                                                                                                                                                                                                                                                                                                                                  |
-| `public/yyc3-family.png`  | 入库（README 顶图所需，1800×450 RGBA）                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| GitHub topics             | 扩充至 18 个：react/vite/tailwindcss/pwa/admin-dashboard/crm/ai-agents/i18n/zustand/hono/drizzle-orm/shadcn-ui/postgresql                                                                                                                                                                                                                                                                                                                                                                           |
+**合并方式核实**（`gh pr view --json mergedBy`）：#87、#82、#73、#74、#75、#80 由维护者账号在 03:21:00–03:23:20 之间依次合并；
+其中 #73、#74、#75 是**大版本升级**，合并时各自的 PR CI 为 FAILURE / CANCELLED（分支保护未启用 `enforce_admins`，管理员可绕过）。
 
-## 六、遗留问题（详见总结报告问题清单）
+**三处独立原因**（CI 只暴露了第一处，后两处在本地跑完整套件后才出现）：
 
-1. `.env.production.example` 原稿的内网 IP/NAS 路径已随本会话入库版泛化，但 git 历史中 `docs/backend/数据库生产闭环构建记录` 等内网文档本身在 .gitignore 白名单之外、未曾推送——无泄漏；仓库后续新增运维文档时需延续占位符纪律。
-2. 本机私有镜像对 `@yyc3/i18n-core` 上游 404，影响本机后续 `pnpm install`（临时方案见 §4.2），镜像服务待修复。
-3. dependabot-auto-merge 修复的最终验证需等下一个 Dependabot PR 触发（patch/minor PR 应出现 `auto-merge` job 绿盘并真正自动合并）。
-4. 存量 12 个 Dependabot PR（#73–#85）待本 PR 合入 main 后由 dependabot 自动 rebase 重验。
-5. Mimosa 预提交扫描标记 `tests/stores/use-auth-store-gate85.test.ts` 11 处"硬编码凭据"——人工复核为测试夹具合成值（`longenough1`/dup/weak 等），非真实凭据，可接受；标规 `YYC3-团队文档-引擎模版.py:342` 标记"路径穿越"（内部工具脚本，非运行时代码），列入观察项。
+| #   | 失败步骤                   | 来源                                   | 原因                                                                                                                                                          | 修复（PR #88）                                     |
+| :-- | :------------------------- | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------- |
+| 1   | Type check                 | #73 lucide-react 0.487 → 1.94          | 1.x 移除品牌图标；`model-settings-provider-card.tsx` 的 `Github` 是全仓库唯一一处、且从未被使用的导入                                                         | 删除该行                                           |
+| 2   | Build 与 `vitest` 配置加载 | #74 @vitejs/plugin-react 5.2.0 → 6.3.1 | 6.x 的 peer 仅 `vite: ^8.0.0`（已核对 registry 元数据），仓库为 vitest 稳定性以 overrides 把 vite 钉在 6.4.x → `ERR_PACKAGE_PATH_NOT_EXPORTED: vite/internal` | 退回 5.2.0；`dependabot.yml` 忽略其 `semver-major` |
+| 3   | Install dependencies       | 多个依赖 PR 连续合并                   | `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`：plugin-react 的 peer 键引用 `vite@6.4.6(…)(yaml@2.9.0)`，实际条目为 `yaml@2.9.1`                                      | 重新解析，键对齐                                   |
 
-## 七、关键命令留痕
+**本地对修复后的完整合并树验证**（该树此前从未被完整验证，因为 CI 一直停在第一步）：
+
+| 检查                                   | 结果                                                             |
+| :------------------------------------- | :--------------------------------------------------------------- |
+| `pnpm typecheck`                       | 0 错误                                                           |
+| `pnpm lint`                            | 0 error / 89 warning（上限 320）                                 |
+| `pnpm format:check`                    | 通过                                                             |
+| `pnpm audit --prod --audit-level high` | No known vulnerabilities found                                   |
+| `npx unimported`                       | unused dependencies 0 / unimported files 0                       |
+| `npx madge --circular`                 | 无循环依赖                                                       |
+| `pnpm test`                            | 82 文件 / 948 用例全部通过                                       |
+| `pnpm test:coverage`                   | S 92.52% / B 85.80% / F 90.48% / L 94.21%（阈值 S/F/L 85、B 84） |
+| `pnpm test:coverage:all`               | S 37.79% / B 24.22% / F 31.86% / L 37.73%                        |
+| `pnpm build`                           | built in 6.57s                                                   |
+
+E2E **未在本地运行**（需要 PostgreSQL 与 API），以 PR #88 的 CI e2e job 为准。
+
+---
+
+## 六、自动合并后的主干漂移（第三类问题）
+
+**事实**：经 `app/github-actions` 自动合并进入 main 的 #83 / #84 / #76 / #79，在 main 上**没有任何 push 触发的 CI 或 CodeQL run**，
+Deploy 也没有跟跑；同一时段由维护者账号合并的 PR 都正常触发了主干 CI。
+
+**原因**：自动合并以仓库 `GITHUB_TOKEN` 执行 `gh pr merge --auto`，而 GitHub 不为该 token 产生的事件创建新的 workflow run。
+这是 #70 上线时就存在的缺口，只是 workflow 一直必挂，从未暴露。`ci-stall.yml` 只读「main 最近一次 CI 的结论」，对「main 领先主干 CI」是盲的。
+
+**对策**：新增 `ci-sync.yml`，每 15 分钟维护一个不变量——**main HEAD 的主干 CI 已成功，且其后有成功的 Deploy**：
+
+| 情形                           | 守卫动作                                                                        |
+| :----------------------------- | :------------------------------------------------------------------------------ |
+| HEAD 没有任何主干 CI 记录      | 经 `workflow_dispatch`（GITHUB_TOKEN 唯一可触发的例外事件）补跑 CI              |
+| HEAD 的主干 CI 进行中或失败    | 不动作（失败交给 `ci-stall.yml` 告警）                                          |
+| 其后已有成功的 Deploy          | 已同步                                                                          |
+| 其后 Deploy 进行中             | 等待                                                                            |
+| 其后没有任何 Deploy            | 手动触发 `deploy.yml`                                                           |
+| 其后的 Deploy 已失败且尚未重跑 | `gh run rerun` 该 Deploy **一次**（沿用原触发载荷，部署的仍是 CI 验证过的提交） |
+| 重跑后仍失败                   | 告警并停手，不循环                                                              |
+
+初版（#89）只含前两行；Deploy 自愈由 #93 补上，起因是下面这条实证。
+
+**验证**：
+
+- YAML 解析与各步脚本的 shell 语法通过。
+- 判定逻辑对 8 个场景逐一验证，全部符合预期，其中包括当天的两种真实状态：Deploy 失败且未重跑 → 判定「重跑该 run」；恢复后 → 判定「已同步」。
+- 第 0 步对线上数据端到端执行，结果为「不动作」。
+- **补跑链路实证**：04:01 经 `workflow_dispatch` 触发的主干 CI 于 04:14:03Z 成功，Deploy 于 04:14:04Z 创建并成功。
+  即「补跑 CI → `workflow_run` → Deploy」可用。
+
+**链路验证时暴露的另一处盲区**：同一提交的 push CI 于 04:10:10Z 成功后，Deploy run **51244382424 失败**——
+`Upload artifact` 成功，`actions/deploy-pages` 却报 `No artifacts named "github-pages" were found for this workflow run`，
+是 GitHub 工件 / Pages 接口的瞬时故障（action 自身的提示就是重跑）。当时 `ci-stall.yml` 与守卫初版都不会动作：
+前者只看 main 最近一次 CI 的结论（是 success），后者只看 HEAD 有没有主干 CI 记录（有）。
+生产只落后了 3 分钟，是因为手动验证链路恰好又带出一个成功的 Deploy；否则会静默停在 `95cf26b`，直到下一次有人合并。
+
+> 更正：本会话中途我曾把这条判断表述为「自动合入 main 的提交不触发 CI」而未区分合并方式；维护者合并的 PR 不受影响。
+
+---
+
+## 七、修复记录汇总
+
+| PR / 提交        | 变更                                                                                                                                     | 状态                       |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :------------------------- |
+| #86（`58b2cd5`） | 供应链 4 漏洞闭环（overrides 钉扎 dompurify 3.5.2、es-toolkit 1.54.0；hono ^4.13.27）；`dependabot-auto-merge.yml` 输出名修正 + SHA 固定 | 已合并，已部署             |
+| #87（`ef29e63`） | README 标规对齐、社区健康文件校准、首版报告（含后续更正的错误，见 §八）                                                                  | 维护者合并，已部署         |
+| #88（`95cf26b`） | 主干恢复：lucide 未用导入 / plugin-react 退回 5.x + dependabot ignore / 锁文件对齐                                                       | 已合并；主干 CI 绿，已部署 |
+| #89（`2b6f78c`） | `ci-sync.yml` 守卫初版 + `ci.yml` `workflow_dispatch`                                                                                    | 已合并，已部署             |
+| #93              | 守卫补 Deploy 自愈（CI 成功而 Deploy 失败时重跑一次）                                                                                    | 见审核总结 §五             |
+| #94              | `dependabot.yml` 忽略 vite 的 `semver-major`（与 overrides 钉扎矛盾）                                                                    | 见审核总结 §五             |
+| 文档 PR          | 开发者文档、README 更正、两份报告重写、生产环境模板补全                                                                                  | 见审核总结 §五             |
+
+---
+
+## 八、更正记录
+
+本节记录我在本次会话中写错、随后核实并改正的内容。首版 #87 已将这些错误带入 main，由文档后续 PR 更正。
+
+### 8.1 首版 README 的错误数字与说法
+
+| 首版写法                             | 事实                                                                                           | 依据                         |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------- | :--------------------------- |
+| E2E「9 个 spec / 65 用例，跳过 9」   | **74 通过 + 1 跳过**（共 75），跳过的是 `navigation-flow.spec.ts` 的 `E2E-NAV-006: 移动端导航` | 主干 CI run 51224698123 日志 |
+| API「默认端口 3171」                 | **8787**；3171 是生产环境模板里的 `PORT` 覆盖值                                                | `server/index.ts`            |
+| `docker compose up -d`               | `docker compose --profile server up -d`（api 与 db 在 `server` profile 下）                    | `docker-compose.yml`         |
+| 文档地图列出 `advanced-features`     | 该目录在仓库中**没有任何被跟踪文件**                                                           | `git ls-files`               |
+| `backend/` 标注「P0-P8 构建记录」    | 实际为 ADR-0001…0003、P0–P4、M1 / M2                                                           | `docs/backend/`              |
+| 覆盖率「85×4 门禁」                  | 阈值为 S / F / L ≥ 85、**B ≥ 84**                                                              | `vitest.config.ts`           |
+| CI/CD 流程图把 Deploy 画成与 CI 并行 | Deploy 由 main 上 CI 成功后的 `workflow_run` 触发                                              | `deploy.yml`                 |
+
+### 8.2 首版会话日志的不实结论
+
+首版写有「内网文档……未曾推送——无泄漏」。这是未经核实的断言，**是错的**：
+`docs/backend/数据库生产闭环构建记录-2026-11-21.md` 等 3 个含内网地址的文件是被跟踪的，早已在公开仓库中。
+此外，首版的这两份报告自身也写入了内网地址——与我为 `.env.production.example` 做占位符化的理由自相矛盾。
+本版已去除地址，并把存量问题列入 [§九](#九遗留问题)。
+
+### 8.3 未核实即沿用的内容
+
+首版的若干描述直接沿用了旧 README 的说法而未对照代码（路由数、Provider 树、环境变量表）。本版已逐项核对：
+路由数 41（`PageId` 联合类型）、HashRouter（`App.tsx`）、环境变量按源码中的 `import.meta.env` / `process.env` 引用逐个列出。
+
+---
+
+## 九、遗留问题
+
+| #   | 级别 | 问题                                                                                                                                                                                                                           | 状态 / 建议                                                |
+| :-- | :--- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| 1   | P1   | **公开仓库中 3 个被跟踪文档含内网地址**：`docs/backend/数据库生产闭环构建记录-2026-11-21.md`、`docs/YYC3-Administration-trae-20260926/05-本地数据库替代方案分析.md`、`docs/YYC3-M06-Fix-问题修复/YYC3-M-Fix-集成后修复指南.md` | 存量问题，非本次引入。是否泛化、是否改写历史需维护者决策   |
+| 2   | P2   | `ci-sync.yml` 的「补跑 CI → Deploy」跨 workflow 链路                                                                                                                                                                           | ✅ 已实证：04:14:03 CI 成功 → 04:14:04 Deploy 创建并成功   |
+| 10  | P2   | Deploy 重跑后仍失败时，只有 workflow 日志里的一条 warning，没有 Issue 级告警                                                                                                                                                   | 建议把「Deploy 连续失败」并入 `ci-stall.yml` 的告警范围    |
+| 11  | P2   | 分支保护未启用 `enforce_admins`：管理员可在检查未通过时合并——本次主干红盘的直接原因                                                                                                                                            | 建议启用，需维护者决策                                     |
+| 12  | P2   | Dependabot 新开的三个大版本 PR：#90 hono 5、#91 motion 15、#92 vite 8                                                                                                                                                          | #92 与钉扎矛盾，#94 合并后可关闭；#90 / #91 需人工评审     |
+| 3   | P2   | `docker-compose.yml` 的开发库口令为字面量默认值（端口仅绑定 `127.0.0.1`，注释已注明生产禁用）                                                                                                                                  | 建议改为必填环境变量                                       |
+| 4   | P2   | `VITE_WECHAT_APP_SECRET` 以 `VITE_` 前缀读取，设置后会进入前端产物（`.env.example` 已有警示，但无技术阻断）                                                                                                                    | 建议改经后端代理                                           |
+| 5   | P2   | 本机私有 npm 镜像对 `@yyc3` scope 上游返回 404，本机 `pnpm install` 需临时改走官方源                                                                                                                                           | 镜像侧修复                                                 |
+| 6   | P3   | lint-staged 17 要求 Node ≥ 22.22.1，高于项目文档约定的 22.13                                                                                                                                                                   | 已在 README / CONTRIBUTING 标注                            |
+| 7   | P3   | README 的静态徽章（用例数、版本号）会随时间陈旧                                                                                                                                                                                | 发版时同步；长期可改动态徽章                               |
+| 8   | P3   | Mimosa 预提交扫描标记 `tests/stores/use-auth-store-gate85.test.ts` 11 处「硬编码凭据」                                                                                                                                         | 人工复核为测试夹具合成值，非真实凭据；可选做夹具常量集中化 |
+| 9   | P3   | M01–M13 等存量文档未逐篇套用标规的元数据头与品牌头尾                                                                                                                                                                           | 建议分批对齐                                               |
+
+---
+
+## 十、关键命令留痕
 
 ```bash
 # CI 失败取证
-gh run view 51220654000 -R YYC-Cube/YYC3-Administration --log-failed
-# 供应链门禁本地复验
+gh run view <run_id> -R YYC-Cube/YYC3-Administration --log-failed
+gh run list -R YYC-Cube/YYC3-Administration --workflow CI --branch main --limit 10 \
+  --json headSha,event,status,conclusion,createdAt
+gh pr view <n> -R YYC-Cube/YYC3-Administration --json mergedBy,mergedAt,statusCheckRollup
+
+# 供应链门禁
 pnpm audit --prod --audit-level high
-# 全套本地验证（对应 CI quality job）
+
+# 本地复现 CI quality job
 pnpm typecheck && pnpm lint && pnpm format:check && npx unimported \
   && npx madge --circular --extensions ts,tsx src/ && pnpm test:coverage && pnpm build
-# 全口径覆盖率（诚实公示口径）
+
+# 全口径覆盖率
 COV_ALL=1 pnpm test:coverage
-# PR 与监控
-gh pr create … && gh run watch 51224698123 --exit-status
+
+# 锁文件修复
+pnpm install --no-frozen-lockfile && git diff --stat -- pnpm-lock.yaml
+
+# 工作流校验（YAML 解析；再对真实数据执行判定脚本）
+python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/ci-sync.yml
 ```
 
 ---
 
 ## 文档追溯信息
 
-| 属性     | 值                                                                                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 文档版本 | v1.0.0                                                                                                                                                                    |
-| 创建日期 | 2026-12-23                                                                                                                                                                |
-| 更新日期 | 2026-12-23                                                                                                                                                                |
-| 追溯ID   | yyc3-admin-audit-20261223                                                                                                                                                 |
-| 关联文档 | [审核总结与改进建议](./YYC3-Administration-审核总结与改进建议-2026-12-23.md)、[生产闭环终审报告-2026-11-01](./YYC3-Administration-生产闭环终审报告-2026-11-01.md)、PR #86 |
+| 属性     | 值                                                                                                                                                        |
+| :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 文档版本 | v1.1.0                                                                                                                                                    |
+| 创建日期 | 2026-12-23                                                                                                                                                |
+| 更新日期 | 2026-12-23                                                                                                                                                |
+| 追溯ID   | yyc3-admin-audit-20261223                                                                                                                                 |
+| 关联文档 | [审核总结与改进建议](./YYC3-Administration-审核总结与改进建议-2026-12-23.md)、[开发者文档](../developer/README.md)、[生产发布手册](../RELEASE-RUNBOOK.md) |
 
 ---
 
@@ -127,4 +272,5 @@ gh pr create … && gh run watch 51224698123 --exit-status
 > 「_**All things converge in cloud pivot; Deep stacks ignite a new era of intelligence**_」
 
 **© 2025-2026 YYC³ Team. All Rights Reserved.**
+
 </div>
