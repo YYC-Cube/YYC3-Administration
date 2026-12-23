@@ -3,18 +3,30 @@ name: CI Sync (main)
 # =============================================================================
 # YYC³ Administration — 主干同步守卫（2026-12-23 新增）
 # =============================================================================
-# 背景：Dependabot auto-merge（dependabot-auto-merge.yml）以仓库 GITHUB_TOKEN
-#   执行 `gh pr merge --auto`。GitHub 对 GITHUB_TOKEN 产生的事件不再触发新的
-#   workflow run，因此被自动合入 main 的提交 **不会** 触发 main 的 CI / CodeQL /
-#   Deploy——main 领先生产而无人察觉。
-#   实证（2026-12-23）：#83 / #84 / #76 经自动合并落入 f1afa44 / 76cbd4e / d4775ac，
-#   main 上没有任何 push 触发的 CI run，Deploy 停在 58b2cd5。
-#   ci-stall.yml 只读"main 最近一次 CI 的结论"，对这种漂移是盲的。
-# 机制：定时比对 main HEAD 与最近若干次主干 CI 的 headSha；HEAD 没有任何主干 CI
-#   记录 → 经 workflow_dispatch（GITHUB_TOKEN 唯一可触发的例外事件）补跑 CI。
-#   CI 成功后由既有的 workflow_run 链（deploy.yml）触发部署，生产回到与 main 同步。
-# 不做什么：HEAD 已有 CI 记录（进行中 / 成功 / 失败）一律不重复触发——失败交给
-#   ci-stall.yml 告警与人工处置，避免 dispatch 循环。
+# 目标：让「main HEAD 已通过主干 CI，且该 CI 之后有成功的 Deploy」这一不变量自愈。
+#
+# 背景 ①（自动合并不触发主干流水线）：Dependabot auto-merge 以仓库 GITHUB_TOKEN
+#   执行 `gh pr merge --auto`。GitHub 不为 GITHUB_TOKEN 产生的事件创建新的 workflow
+#   run，因此被自动合入 main 的提交 **不会** 触发 main 的 CI / CodeQL / Deploy。
+#   实证（2026-12-23）：#83 / #84 / #76 / #79 经自动合并落入 f1afa44 / 76cbd4e /
+#   d4775ac / eae55e1，main 上没有任何对应的 push 触发 CI run。
+#
+# 背景 ②（Deploy 失败无人察觉）：deploy.yml 的最后一步依赖 GitHub 的工件与 Pages
+#   接口，偶发瞬时故障（实证：2026-12-23 run 51244382424，Upload artifact 成功，
+#   deploy-pages 却报 "No artifacts named github-pages were found"）。ci-stall.yml
+#   只读 main 最近一次 CI 的结论，Deploy 失败时它和本守卫的初版都不会动作。
+#
+# 判定（每 15 分钟）：
+#   a. main HEAD 没有任何主干 CI 记录           → workflow_dispatch 补跑 CI
+#   b. HEAD 的主干 CI 进行中 / 失败             → 不动作（失败交给 ci-stall.yml 告警）
+#   c. 最近一次成功 CI 之后已有成功的 Deploy     → 已同步，不动作
+#   d. 其后有 Deploy 进行中                    → 等待，不动作
+#   e. 其后没有任何 Deploy                      → 手动触发 deploy.yml
+#   f. 其后的 Deploy 已失败（且尚未重跑过）     → 重跑该 Deploy 一次
+#      重跑沿用原触发载荷，部署的仍是 CI 验证过的提交；已重跑过一次仍失败 → 告警并停手
+# 约束：所有动作都以「HEAD 的主干 CI 已成功」为前提；任一分支最多触发一次，
+#   不会形成 dispatch / rerun 循环。workflow_dispatch 是 GITHUB_TOKEN 唯一可触发
+#   的例外事件，因此 a / e 可行。
 # =============================================================================
 
 on:
@@ -31,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 比对 main HEAD 与主干 CI 记录
+      - name: 比对 main HEAD、主干 CI 与 Deploy 记录
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,30 +51,79 @@ jobs:
           REPO="${{ github.repository }}"
           HEAD_SHA=$(gh api "repos/${REPO}/git/ref/heads/main" --jq '.object.sha')
           gh run list -R "${REPO}" --workflow CI --branch main --limit 10 \
-            --json headSha,status,conclusion > "$RUNNER_TEMP/main-ci.json"
-          HEAD_SHA="$HEAD_SHA" RUNS="$RUNNER_TEMP/main-ci.json" OUT="$GITHUB_OUTPUT" python3 <<'PY'
-          import json, os
+            --json databaseId,headSha,status,conclusion,updatedAt > "$RUNNER_TEMP/main-ci.json"
+          gh run list -R "${REPO}" --workflow deploy.yml --branch main --limit 10 \
+            --json databaseId,attempt,status,conclusion,createdAt > "$RUNNER_TEMP/main-deploy.json"
+          HEAD_SHA="$HEAD_SHA" CI_RUNS="$RUNNER_TEMP/main-ci.json" DEPLOY_RUNS="$RUNNER_TEMP/main-deploy.json" OUT="$GITHUB_OUTPUT" python3 <<'PY'
+          import json
+          import os
 
           head = os.environ["HEAD_SHA"]
-          runs = json.load(open(os.environ["RUNS"]))
-          mine = [r for r in runs if r["headSha"] == head]
-          with open(os.environ["OUT"], "a") as out:
-              if mine:
-                  out.write("drift=false\n")
-                  print("main HEAD 已有主干 CI 记录：" + ", ".join(
-                      f"{r['status']}/{r['conclusion']}" for r in mine))
+          ci_runs = json.load(open(os.environ["CI_RUNS"]))
+          deploys = json.load(open(os.environ["DEPLOY_RUNS"]))
+          short = head[:7]
+
+
+          def emit(action, deploy_id=""):
+              with open(os.environ["OUT"], "a") as out:
+                  out.write("action=" + action + "\ndeploy_id=" + deploy_id + "\n")
+
+
+          mine = [r for r in ci_runs if r["headSha"] == head]
+          ok = [r for r in mine if r["status"] == "completed" and r["conclusion"] == "success"]
+
+          if not mine:
+              emit("ci")
+              print("main HEAD " + short + " 没有主干 CI 记录 → 补跑 CI")
+          elif not ok:
+              emit("none")
+              seen = ", ".join(r["status"] + "/" + str(r["conclusion"]) for r in mine)
+              print("main HEAD " + short + " 的主干 CI：" + seen + " → 不动作")
+          else:
+              ok_time = max(r["updatedAt"] for r in ok)
+              after = [d for d in deploys if d["createdAt"] > ok_time]
+              succeeded = [d for d in after if d["status"] == "completed" and d["conclusion"] == "success"]
+              running = [d for d in after if d["status"] != "completed"]
+              if succeeded:
+                  emit("none")
+                  print("主干 CI 成功后已有成功的 Deploy → 已同步")
+              elif running:
+                  emit("none")
+                  print("Deploy 进行中 → 等待")
+              elif not after:
+                  emit("deploy")
+                  print("主干 CI 成功但没有触发 Deploy → 手动触发 Deploy")
               else:
-                  out.write("drift=true\n")
-                  latest = runs[0] if runs else None
-                  seen = "无" if latest is None else (
-                      f"{latest['headSha'][:7]} {latest['status']}/{latest['conclusion']}")
-                  print(f"main HEAD {head[:7]} 无主干 CI 记录；最近一次主干 CI：{seen}")
+                  last = after[0]
+                  if (last.get("attempt") or 1) >= 2:
+                      emit("none")
+                      print("::warning title=CI Sync::Deploy 重跑后仍未成功（run " + str(last["databaseId"]) + "），需人工处理")
+                  else:
+                      emit("rerun", str(last["databaseId"]))
+                      print("Deploy 失败（run " + str(last["databaseId"]) + "）→ 重跑一次")
           PY
 
-      - name: 漂移 → 补跑主干 CI
-        if: steps.check.outputs.drift == 'true'
+      - name: 缺主干 CI → 补跑 CI
+        if: steps.check.outputs.action == 'ci'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run ci.yml -R "${{ github.repository }}" --ref main
           echo "::notice title=CI Sync::main HEAD 领先于主干 CI，已补跑 CI；CI 成功后由 workflow_run 触发 Deploy"
+
+      - name: Deploy 未触发 → 手动触发 Deploy
+        if: steps.check.outputs.action == 'deploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy.yml -R "${{ github.repository }}" --ref main
+          echo "::notice title=CI Sync::主干 CI 成功但 Deploy 未触发，已手动触发 Deploy"
+
+      - name: Deploy 失败 → 重跑一次
+        if: steps.check.outputs.action == 'rerun'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_ID: ${{ steps.check.outputs.deploy_id }}
+        run: |
+          gh run rerun "${DEPLOY_ID}" -R "${{ github.repository }}"
+          echo "::notice title=CI Sync::Deploy ${DEPLOY_ID} 失败，已重跑一次（沿用原触发载荷，部署的仍是 CI 验证过的提交）"
