@@ -2,8 +2,8 @@
  * @file server/app.ts
  * @description YYC³ Administration 自托管后端 —— Hono 应用装配(P3)
  *   createApp() 返回可测实例(测试经 app.request() 无需监听端口);
- *   server/index.ts 负责真实监听。路由挂载:healthz + auth(P5 再挂
- *   /settings、/ai-configs、/chat 等数据面路由)。
+ *   server/index.ts 负责真实监听。路由挂载:/healthz 探针 + /auth(认证)
+ *   + /data(数据面:settings / docs / ai-configs / chat / export,P5)。
  * @author YanYuCloudCube Team <admin@0379.email>
  * @tags backend,p3,app,hono
  */

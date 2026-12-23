@@ -8,7 +8,7 @@
 
 ### 前置要求
 
-- **Node.js** >= 22.x（pnpm v11 要求 Node ≥ 22.13）
+- **Node.js** >= 22.x（pnpm v11 要求 Node ≥ 22.13；提交钩子使用的 lint-staged 17 要求 ≥ 22.22.1）
 - **pnpm** >= 11.0
 - **Git**
 
@@ -215,6 +215,8 @@ const { t } = useI18n();
 - [ ] 国际化文本已添加
 - [ ] 无 `console.log` 残留
 - [ ] 无 `any` 类型引入
+- [ ] CI 的 `quality (22)`、`quality (24)`、`e2e` 三项全部通过——**检查未通过时不要以管理员身份合并**
+- [ ] 涉及依赖变更时：已本地跑通 `typecheck → build → test`，大版本升级已核对 peer 范围
 
 ---
 
