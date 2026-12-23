@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > 🔒 **供应链审计批次（2026-12-23）**：12 月下旬新披露 GHSA 批次曾阻断全部 PR 的 CI
 > 审计门禁（run 51220654000 取证），本批闭环后 `pnpm audit --prod` 恢复零漏洞。
 
+### Security（开发依赖漏洞批次）
+
+> GitHub Dependabot 告警面板有 19 条开放告警（2 critical / 4 high / 10 moderate / 3 low），全部是开发工具链的传递依赖；
+> CI 的 `pnpm audit --prod` 只覆盖生产依赖，所以门禁一直是绿的。本批用 overrides 与补丁升级清到只剩 3 条 moderate。
+
+- **`simple-git` 3.36.0 → 4.0.1、`@simple-git/argv-parser` 1.1.1 → 2.0.1**（critical ×2、high ×2）：`unimported` 1.31.1 仍依赖
+  `simple-git ^3.18`，只能跨大版本钉扎；实测 `unimported` 输出与钉扎前逐字一致
+- **`fast-uri` 3.1.6 → 3.1.9**（high ×2 及 5 条 moderate / low）、**`ws` 8.21.0 → 8.23.0**（high）：同大版本内补丁钉扎
+- **`brace-expansion`** 抬升至 1.1.21 / 2.1.7 / 5.0.12（high ×6、moderate ×3）；**`semver`** 5.7.3 / 6.3.2 / 7.8.6（moderate ×3）；
+  **`minimatch`** 11.0.10
+- **`vitest` / `@vitest/coverage-istanbul` 4.1.11 → 4.1.12**（`@vitest/mocker`，moderate ×2）
+- **`drizzle-kit` 配置加载器下的 `esbuild` 0.18.20 → 0.25.12**（仅该路径；`drizzle-kit check` / `generate` 实测正常）
+- 结果：全口径 `pnpm audit` 由 2 critical / 11 high / 15 moderate / 3 low 降为 **3 moderate**；余下 `minimatch@9` / `@10`、
+  `glob@11` 需等上游（`@typescript-eslint/typescript-estree`、`workbox-build`）放出兼容版本。生产依赖审计保持为零
+
 ### Fixed（供应链 · CI）
 
 - **dompurify 3.4.17 → 3.5.2**（overrides 钉扎抬升）：GHSA-hrxw-jjj6-2g2j（high）
