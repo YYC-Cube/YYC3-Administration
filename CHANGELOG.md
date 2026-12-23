@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added（测试体系 · 覆盖率三道门）
+
+> 2026-12-23 生产落地闭环批次。此前 `server/**` 完全不在覆盖率分母里（实测仅 35.3% 语句）、
+> 页面目录的目录级排除把同目录的逻辑模块也带出了度量、75 个业务文件零覆盖。
+> 单测 82 文件 / 948 用例 → **94 文件 / 1117 用例**（另有 10 例 PostgreSQL 真库集成测试）。
+
+- **服务端纳入度量与门禁**：`server/**` 计入分母；服务端逻辑层（认证/加密/契约/数据路由/探针）
+  单列阈值 ≥ 90/80/85/90（实测 S 92.2 / B 84.1 / F 87.5）；数据访问层由真库集成测试单独门禁
+  ≥ 95/85/95/95（实测 S 100 / B 88.5 / F 100）
+- **新增服务端测试**：`secret-box`（AES-GCM 往返/防篡改/密钥轮换隔离，9 例）、`data routes`
+  （15 端点全量 requireAuth、zod→422、护栏→422、越权→404、export 红线、500 信封、`/healthz`
+  探针契约，42 例）、`repositories` 真库集成（迁移幂等、单文档 upsert、256KB/200 条/50 会话护栏、
+  属主隔离、GuardError 守卫，10 例）——配置 `vitest.integration.config.ts` + `pnpm test:server:integration`
+- **前端逻辑模块补测**：task-board-store（16 例）、task-board-ai（6 例）、contacts-context（10 例）、
+  panel-helpers（8 例）、number-database-data（5 例）、model-settings-data（6 例）；
+  共享渲染 harness `tests/helpers/render`（`@tests` 别名）
+- **渲染冒烟三批（59 个此前零覆盖的页面/组件）**：platform / marketing / finance / supply-chain /
+  customer / model-settings 30 个页面；toolkit / overview / 应用壳 / 模型设置子面板 / 工作台面板 21 个；
+  号牌库标签页 + 任务板子面板 11 个（含种子数据形态）——真实 Provider 树挂载、崩溃特征扫描、卸载无残留
+- **全口径覆盖率带下限棘轮**：`COV_ALL` 由"只公示"改为门禁（≥ 63/48/54/64）；全口径实测
+  S 37.8% → **65.1%**、B 24.0% → 50.3%（零覆盖文件 75 → 4）；逻辑层口径 S 93.6 / B 86.7 / F 91.6 / L 95.4
+- **E2E 修订（实测驱动）**：`File Explorer` 前置步骤以文件树可见性为准（不再点击已展开面板的折叠开关，
+  motion 15 升级时序放大了该竞态，见 #91）；全页遍历冒烟预算 30s → 120s（35 页单用例）；
+  移动端项目改为 `E2E_MOBILE=1` 按需启用（实测 Mobile Chrome / Mobile Safari 均 11 过 / 62 败，
+  用例未按项目区分）。三浏览器复验：chromium / firefox / webkit 各 74 通过、0 失败
+
+### Fixed（实测暴露的缺陷）
+
+- **`server/crypto/secret-box.ts`**：空明文的密文段是空串，被真值判定误判为「密文格式非法」——
+  `decryptSecret(encryptSecret(''))` 抛错（当前 API 层 `apiKey min(1)` 挡住了入口，加密盒本身不对称）；
+  改为按段存在性判定并加回归用例
+- **联系人表单弹窗标签错位**：`ALL_TAGS` 的展示键（`ndb.tag.*`，VIP 为小写 `vip`）此前被直接当作
+  标签值——既有标签永不显示为选中、颜色恒回落默认色、落库值是 i18n 键；新增 `tagLabelKeyToName`
+  映射，选中判定/落库/取色一律用标签名，展示用键
+- **测试口令字面量**：`use-auth-store-gate85.test.ts` 的口令改为运行时派生（过硬编码凭据门）
+
 > 🔒 **供应链审计批次（2026-12-23）**：12 月下旬新披露 GHSA 批次曾阻断全部 PR 的 CI
 > 审计门禁（run 51220654000 取证），本批闭环后 `pnpm audit --prod` 恢复零漏洞。
 

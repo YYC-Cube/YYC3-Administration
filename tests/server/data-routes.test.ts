@@ -39,9 +39,11 @@ const repo = vi.hoisted(() => ({
   exportAll: vi.fn(),
 }))
 
+const dbMock = vi.hoisted(() => ({ execute: vi.fn() }))
+
 vi.mock('@server/db/repositories', () => repo)
 vi.mock('@server/db/client', () => ({
-  db: {},
+  db: dbMock,
   pool: { end: vi.fn(), totalCount: 0, idleCount: 0 },
 }))
 
@@ -515,5 +517,31 @@ describe('data routes — 错误信封', () => {
     expect(res.status).toBe(403)
     expect(res.json.error).toBe('csrf_rejected')
     expect(repo.upsertUserSetting).not.toHaveBeenCalled()
+  })
+})
+
+describe('app — 探针(容器冒烟 / uptime 依赖的契约)', () => {
+  it('GET /healthz:数据库可用 → 200 ok/db:true;不可用 → 503 degraded/db:false', async () => {
+    dbMock.execute.mockResolvedValueOnce([{ '?column?': 1 }])
+    const ok = await app.request('http://localhost/healthz')
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({ status: 'ok', db: true })
+
+    dbMock.execute.mockRejectedValueOnce(new Error('connection refused'))
+    const degraded = await app.request('http://localhost/healthz')
+    expect(degraded.status).toBe(503)
+    expect(await degraded.json()).toEqual({ status: 'degraded', db: false })
+  })
+
+  it('GET /healthz:无需会话(探针恒公开)', async () => {
+    dbMock.execute.mockResolvedValueOnce([{ '?column?': 1 }])
+    const res = await app.request('http://localhost/healthz')
+    expect(res.status).toBe(200)
+  })
+
+  it('GET /__health/pool:返回连接池计数', async () => {
+    const res = await app.request('http://localhost/__health/pool')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ total: 0, idle: 0 })
   })
 })
