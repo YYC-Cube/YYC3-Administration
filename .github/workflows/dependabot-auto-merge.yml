@@ -1,16 +1,29 @@
 name: Dependabot auto-merge
+
+# Dependabot 依赖 PR 自动合并（patch/minor 绿测自动并）。
+# 修复记录（2026-12-23）：原条件 `fromJSON(steps.meta.outputs.update_type)` 有两处错误——
+# ① fetch-metadata v2 的输出名是 `update-type`（连字符）；下划线名 `update_type` 恒为空，
+#    fromJSON('') 抛 JsonReaderException（run 51220654003 取证），该 workflow 自 #70
+#    上线起对每个 Dependabot PR 必挂，自动合并实际从未生效；
+# ② update-type 是普通字符串（如 version-update:semver-patch），contains() 直接匹配
+#    即可，无需 fromJSON。该输出描述为"本次 PR 的最高语义化版本变更"，分组更新同样适用。
 on: pull_request
+
 permissions:
   contents: write
   pull-requests: write
+
 jobs:
   auto-merge:
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      - uses: dependabot/fetch-metadata@v2
+      - uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
         id: meta
-      - if: contains(fromJSON(steps.meta.outputs.update_type), 'version-update:semver-patch') || contains(fromJSON(steps.meta.outputs.update_type), 'version-update:semver-minor')
+      - name: Enable auto-merge（patch/minor 自动并）
+        if: >-
+          contains(steps.meta.outputs.update-type, 'version-update:semver-minor') ||
+          contains(steps.meta.outputs.update-type, 'version-update:semver-patch')
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{github.event.pull_request.html_url}}
