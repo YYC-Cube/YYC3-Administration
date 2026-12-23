@@ -68,6 +68,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   不达时深链兜底（`location.hash` 走 route-sync 的 POP 路径）
 - **`e2e-cross-browser` 作业加 `continue-on-error`**：job 失败不再把 run 结论拖红 → Deploy 不再被
   跨浏览器抖动阻断（与「纳入必需检查前只公示不拦截」的文档承诺对齐）；失败仍出现在 Checks 并上传报告
+- **`Full Workflow` 用例的同族折叠开关缺陷（webkit CI 残余）**：其 Step 1 无条件点击 Explorer 按钮
+  （折叠开关），面板本已展开时点击 = 收起 → 随后的 `force click` 落在零尺寸元素上报 `not visible`。
+  与 File Explorer 前置步骤同法：以文件树实际可见性为准（先等出现、被折叠才点开关），点击前补滚动；
+  本地 chromium + webkit 双验通过
 - **`server/crypto/secret-box.ts`**：空明文的密文段是空串，被真值判定误判为「密文格式非法」——
   `decryptSecret(encryptSecret(''))` 抛错（当前 API 层 `apiKey min(1)` 挡住了入口，加密盒本身不对称）；
   改为按段存在性判定并加回归用例
