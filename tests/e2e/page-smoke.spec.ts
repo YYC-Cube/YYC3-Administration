@@ -19,6 +19,9 @@ test.describe.configure({ mode: 'serial' })
 
 test.describe('E2E-SMOKE: 全页面渲染', () => {
   test('遍历全部导航页面且内容区渲染非空', async ({ page }) => {
+    // 35 页挤在一个用例里:逐页点击 + hash 断言 + 懒加载轮询,预算须与页数成正比。
+    // 默认 30s 在 Firefox 上被吃满(2026-12-23 跨浏览器实测唯一失败项)。
+    test.setTimeout(120_000)
     await dismissOnboarding(page)
     await page.goto('/')
     await expect(page.locator('[data-testid="app-container"]')).toBeVisible({ timeout: 30000 })

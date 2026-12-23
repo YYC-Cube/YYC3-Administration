@@ -87,18 +87,20 @@
 
 ## 5. 质量门禁一览
 
-| 门禁          | 命令                                            | 通过条件                                              | 运行位置          |
-| :------------ | :---------------------------------------------- | :---------------------------------------------------- | :---------------- |
-| 类型检查      | `pnpm typecheck`                                | 0 错误                                                | 本地 · CI quality |
-| Lint          | `pnpm lint`                                     | 0 error，且 warning 总数 ≤ 320（2026-12-23 实测 89）  | 本地 · CI quality |
-| 格式          | `pnpm format:check`                             | `src/` 全部符合 Prettier                              | 本地 · CI quality |
-| 供应链        | `pnpm audit --prod --audit-level high`          | 生产依赖无 high 及以上漏洞                            | CI quality        |
-| 死代码        | `npx unimported`                                | unused dependencies = 0 且 unimported files = 0       | CI quality        |
-| 循环依赖      | `npx madge --circular --extensions ts,tsx src/` | 0 循环                                                | 本地 · CI quality |
-| 单测 + 覆盖率 | `pnpm test:coverage`                            | 全绿，且 S / F / L ≥ 85、B ≥ 84（排除口径，只升不降） | 本地 · CI quality |
-| 构建          | `pnpm build`                                    | 构建成功                                              | 本地 · CI quality |
-| E2E           | `pnpm test:e2e --project=chromium --workers=1`  | 全绿                                                  | CI e2e            |
-| 静态安全扫描  | CodeQL、Socket Security                         | 无告警                                                | GitHub 检查       |
+| 门禁          | 命令                                               | 通过条件                                                                              | 运行位置          |
+| :------------ | :------------------------------------------------- | :------------------------------------------------------------------------------------ | :---------------- |
+| 类型检查      | `pnpm typecheck`                                   | 0 错误                                                                                | 本地 · CI quality |
+| Lint          | `pnpm lint`                                        | 0 error，且 warning 总数 ≤ 320（2026-12-23 实测 89）                                  | 本地 · CI quality |
+| 格式          | `pnpm format:check`                                | `src/` 全部符合 Prettier                                                              | 本地 · CI quality |
+| 供应链        | `pnpm audit --prod --audit-level high`             | 生产依赖无 high 及以上漏洞                                                            | CI quality        |
+| 死代码        | `npx unimported`                                   | unused dependencies = 0 且 unimported files = 0                                       | CI quality        |
+| 循环依赖      | `npx madge --circular --extensions ts,tsx src/`    | 0 循环                                                                                | 本地 · CI quality |
+| 单测 + 覆盖率 | `pnpm test:coverage`                               | 全绿，且 S / F / L ≥ 85、B ≥ 84（逻辑层口径，含服务端 ≥ 90 / 80 / 85 / 90；只升不降） | 本地 · CI quality |
+| 全口径覆盖率  | `pnpm test:coverage:all`                           | 全绿，且 S ≥ 63、B ≥ 48、F ≥ 54、L ≥ 64（含页面组件的整体棘轮）                       | 本地 · CI quality |
+| 真库集成      | `TEST_DATABASE_URL=… pnpm test:server:integration` | 全绿，且 S / F / L ≥ 95、B ≥ 85（数据访问层）                                         | CI e2e            |
+| 构建          | `pnpm build`                                       | 构建成功                                                                              | 本地 · CI quality |
+| E2E           | `pnpm test:e2e --project=chromium --workers=1`     | 全绿                                                                                  | CI e2e            |
+| 静态安全扫描  | CodeQL、Socket Security                            | 无告警                                                                                | GitHub 检查       |
 
 `unimported` 对 Monaco 的 `?worker` 导入会报 unresolved，属 Vite 构建期语法的已知误报；CI 以「未用依赖 / 未引用文件」计数判定，不按退出码。
 

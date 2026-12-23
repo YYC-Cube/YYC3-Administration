@@ -31,7 +31,7 @@ _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All 
 [![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-React-000000?style=flat-square)](https://ui.shadcn.com)
 [![Radix UI](https://img.shields.io/badge/Radix_UI-Primitives-8b5cf6?style=flat-square)](https://www.radix-ui.com)
 [![Motion](https://img.shields.io/badge/Motion-14.14-ff69b4?style=flat-square&logo=framer)](https://motion.dev)
-[![Vitest](https://img.shields.io/badge/Vitest-948_passed-6da13f?style=flat-square&logo=vitest)](https://vitest.dev)
+[![Vitest](https://img.shields.io/badge/Vitest-1117_passed-6da13f?style=flat-square&logo=vitest)](https://vitest.dev)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-2ead33?style=flat-square&logo=playwright)](https://playwright.dev)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker)](https://www.docker.com)
 [![PWA](https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=flat-square&logo=pwa)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
@@ -42,7 +42,7 @@ _Words Inspire Thousands Lines of Code, Language Pivots the Intelligence of All 
 [![ESLint](https://img.shields.io/badge/ESLint-0_errors-4b32c3?style=flat-square&logo=eslint)](https://eslint.org)
 [![Prettier](https://img.shields.io/badge/Prettier-formatted-ff69b4?style=flat-square)](https://prettier.io)
 [![TypeCheck](https://img.shields.io/badge/TypeCheck-passing-00e676?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Test Coverage](https://img.shields.io/badge/Tests-948_Unit_%2B_74_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
+[![Test Coverage](https://img.shields.io/badge/Tests-1117_Unit_%2B_74_E2E-6da13f?style=flat-square)](https://github.com/YYC-Cube/YYC3-Administration/actions/workflows/ci.yml)
 [![Coverage Gate](https://img.shields.io/badge/Coverage_Gate-S%2FF%2FL%2085%20%C2%B7%20B%2084-00e676?style=flat-square&logo=istanbul)](./vitest.config.ts)
 [![Docs](https://img.shields.io/badge/Docs-developer%2F-0ea5e9?style=flat-square)](./docs/README.md)
 [![Multi-End](https://img.shields.io/badge/Multi_End-PWA%7CH5%7CDesktop-brightgreen?style=flat-square)](./docs/YYC3-M13-MultiEnd-多端适配/)
@@ -705,13 +705,14 @@ pnpm test:e2e
 pnpm test:e2e:ui
 ```
 
-- **Vitest**: 单元测试 + 组件测试（82 文件 / 948 用例 / 0 失败；2026-12-23 实测）
+- **Vitest**: 单元测试 + 组件测试（94 文件 / 1117 用例 / 0 失败；另有 10 例 PostgreSQL 真库集成测试；2026-12-23 实测）
 - **Playwright**: E2E 测试（9 个 spec / 75 用例；CI 运行 chromium 项目：**74 通过 + 1 跳过**，2026-12-23 run 51224698123 实测；M1 全链与越权演练走自托管 API + PostgreSQL）
 - **多端适配测试**: 覆盖断点系统、平台检测、离线存储
-- **覆盖率（双口径，F-12）**：`@vitest/coverage-istanbul`
-  - 排除口径（CI 棘轮门禁，E2E 覆盖的大型 UI 页面不计入分母）：S 92.5% / B 85.8% / F 90.5% / L 94.2%（门禁阈值 S/F/L ≥ 85、B ≥ 84，只升不降）
-  - 全口径（诚实公示，`pnpm test:coverage:all`，全部业务页面计入）：S 37.8% / B 24.2% / F 31.9% / L 37.7%
-  - 目标：核心路径 ≥60%（排除口径，**已达成**）
+- **覆盖率（三道门，F-12）**：`@vitest/coverage-istanbul`（2026-12-23 实测，均为只升不降的棘轮）
+  - 逻辑层（CI 必需门禁；E2E 覆盖的大型 UI 页面不计入分母，2026-12-23 起含服务端）：S 93.6% / B 86.7% / F 91.6% / L 95.4%（门禁阈值 S/F/L ≥ 85、B ≥ 84；服务端逻辑层单列 ≥ 90/80/85/90）
+  - 全口径（含全部业务页面，`pnpm test:coverage:all`，同样带下限）：S 65.1% / B 50.3% / F 55.4% / L 66.1%（阈值 ≥ 63/48/54/64；同日基线为 37.8%，零覆盖文件 75 → 4）
+  - 数据访问层（PostgreSQL 真库集成测试）：S 100% / B 88.5% / F 100%（阈值 ≥ 95/85/95/95）
+  - 目标：核心路径 ≥60%（逻辑层口径，**已达成**）
 - **静态门禁（CI）**: unimported 死代码/死依赖 0 容忍、madge 循环依赖 0 容忍、`pnpm audit --prod --audit-level high` 供应链门
 - **CI/CD**: GitHub Actions 自动运行 — 详见 [CI 工作流](.github/workflows/ci.yml) / [Deploy 工作流](.github/workflows/deploy.yml)（部署仅在 CI 全绿后触发）
 
@@ -1208,12 +1209,13 @@ pnpm test:e2e
 pnpm test:e2e:ui
 ```
 
-- **Vitest**: Unit + component tests (82 files / 948 tests / 0 failures; measured 2026-12-23)
+- **Vitest**: Unit + component tests (94 files / 1117 tests / 0 failures, plus 10 integration tests against a real PostgreSQL; measured 2026-12-23)
 - **Playwright**: E2E (9 specs / 75 cases; CI runs the chromium project: **74 passed + 1 skipped**, measured 2026-12-23 on run 51224698123; the M1 full-chain and authz drills run against the self-hosted API + PostgreSQL)
-- **Coverage (dual-scope, F-12)**: `@vitest/coverage-istanbul` (measured 2026-12-23)
-  - Excluded scope (CI ratchet gate; large E2E-covered UI pages out of denominator): S 92.5% / B 85.8% / F 90.5% / L 94.2% (gate: S/F/L ≥ 85, B ≥ 84, ratchet-only-up)
-  - Full scope (honest disclosure, `pnpm test:coverage:all`, all business pages included): S 37.8% / B 24.2% / F 31.9% / L 37.7%
-  - Target: ≥60% core paths (excluded scope, **met**)
+- **Coverage (three ratchet gates, F-12)**: `@vitest/coverage-istanbul` (measured 2026-12-23; ratchet-only-up)
+  - Logic layer (required CI gate; large E2E-covered UI pages out of denominator; server included since 2026-12-23): S 93.6% / B 86.7% / F 91.6% / L 95.4% (gate: S/F/L ≥ 85, B ≥ 84; server logic layer separately ≥ 90/80/85/90)
+  - Full scope (all business pages included, `pnpm test:coverage:all`, now gated too): S 65.1% / B 50.3% / F 55.4% / L 66.1% (gate ≥ 63/48/54/64; same-day baseline was 37.8%, zero-coverage files 75 → 4)
+  - Data-access layer (integration tests against a real PostgreSQL): S 100% / B 88.5% / F 100% (gate ≥ 95/85/95/95)
+  - Target: ≥60% core paths (logic layer, **met**)
 - **Static gates (CI)**: unimported dead-code/unused-deps zero tolerance, madge circular-dependency zero tolerance, `pnpm audit --prod --audit-level high` supply-chain gate
 - **CI/CD**: GitHub Actions automated pipeline (TypeCheck → Lint → Audit → Dead-code/Circular gates → Unit tests + Coverage → Build → E2E → Deploy-after-CI-green)
 

@@ -30,7 +30,12 @@ export function encryptSecret(plain: string): string {
 
 export function decryptSecret(cipherText: string): string {
   const [ivB64, tagB64, ctB64] = cipherText.split(':')
-  if (!ivB64 || !tagB64 || !ctB64) {
+  // 按段存在性判定而非真值:空明文的 ct 段是空串(GCM 密文长度 = 明文长度),
+  // 用真值判定会把合法的空明文密文误判为格式非法(2026-12-23 单测实测)
+  if (ivB64 === undefined || tagB64 === undefined || ctB64 === undefined) {
+    throw new Error('[secret-box] 密文格式非法')
+  }
+  if (!ivB64 || !tagB64) {
     throw new Error('[secret-box] 密文格式非法')
   }
   const decipher = createDecipheriv('aes-256-gcm', dataKey(), Buffer.from(ivB64, 'base64'))

@@ -113,27 +113,28 @@ docker compose --profile server up -d
 
 ## 4. 常用命令
 
-| 命令                     | 作用                                         |
-| :----------------------- | :------------------------------------------- |
-| `pnpm dev`               | 前端开发服务器（3171 端口，监听局域网）      |
-| `pnpm build`             | `tsc -b && vite build`，产物在 `dist/`       |
-| `pnpm preview`           | 预览生产构建（Vite 默认 4173 端口）          |
-| `pnpm typecheck`         | `tsc --noEmit`                               |
-| `pnpm lint` / `lint:fix` | ESLint 检查 / 自动修复                       |
-| `pnpm format`            | Prettier 格式化 `src/`                       |
-| `pnpm format:check`      | Prettier 只检查（CI 用）                     |
-| `pnpm test`              | Vitest 单测 + 组件测试（单次）               |
-| `pnpm test:watch`        | Vitest 监听模式                              |
-| `pnpm test:coverage`     | 带覆盖率（CI 棘轮门禁口径）                  |
-| `pnpm test:coverage:all` | 全口径覆盖率（公示口径，不设阈值）           |
-| `pnpm test:e2e`          | Playwright E2E                               |
-| `pnpm test:e2e:ui`       | Playwright UI 模式                           |
-| `pnpm test:e2e:report`   | 打开上一次 E2E 的 HTML 报告                  |
-| `pnpm db:generate`       | 由 `server/db/schema.ts` 生成 drizzle 迁移   |
-| `pnpm db:migrate`        | 应用迁移（幂等）                             |
-| `pnpm dev:server`        | API 开发模式（tsx watch）                    |
-| `pnpm start:server`      | API 生产启动                                 |
-| `pnpm clean`             | 清理 `dist` / `coverage` / Playwright 产物等 |
+| 命令                           | 作用                                                               |
+| :----------------------------- | :----------------------------------------------------------------- |
+| `pnpm dev`                     | 前端开发服务器（3171 端口，监听局域网）                            |
+| `pnpm build`                   | `tsc -b && vite build`，产物在 `dist/`                             |
+| `pnpm preview`                 | 预览生产构建（Vite 默认 4173 端口）                                |
+| `pnpm typecheck`               | `tsc --noEmit`                                                     |
+| `pnpm lint` / `lint:fix`       | ESLint 检查 / 自动修复                                             |
+| `pnpm format`                  | Prettier 格式化 `src/`                                             |
+| `pnpm format:check`            | Prettier 只检查（CI 用）                                           |
+| `pnpm test`                    | Vitest 单测 + 组件测试（单次）                                     |
+| `pnpm test:watch`              | Vitest 监听模式                                                    |
+| `pnpm test:coverage`           | 带覆盖率（CI 逻辑层棘轮门禁口径）                                  |
+| `pnpm test:coverage:all`       | 全口径覆盖率（含页面组件的整体棘轮门禁）                           |
+| `pnpm test:server:integration` | 服务端真库集成测试（需 `TEST_DATABASE_URL`，CI 在 e2e job 内执行） |
+| `pnpm test:e2e`                | Playwright E2E                                                     |
+| `pnpm test:e2e:ui`             | Playwright UI 模式                                                 |
+| `pnpm test:e2e:report`         | 打开上一次 E2E 的 HTML 报告                                        |
+| `pnpm db:generate`             | 由 `server/db/schema.ts` 生成 drizzle 迁移                         |
+| `pnpm db:migrate`              | 应用迁移（幂等）                                                   |
+| `pnpm dev:server`              | API 开发模式（tsx watch）                                          |
+| `pnpm start:server`            | API 生产启动                                                       |
+| `pnpm clean`                   | 清理 `dist` / `coverage` / Playwright 产物等                       |
 
 ---
 

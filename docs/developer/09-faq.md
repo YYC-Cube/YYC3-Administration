@@ -55,9 +55,14 @@
 
 ## 测试与 CI
 
-**Q5：覆盖率有两个数字，哪个是真的？**
-两个都是真的，口径不同。`pnpm test:coverage`（排除口径，约 90% 量级）是 CI 门禁；
-`pnpm test:coverage:all`（全口径，约 35% 量级）把业务页面计入分母，用于诚实公示整体水平。详见 [构建与测试](./06-build-and-test.md)。
+**Q5：覆盖率有好几个数字，哪个是真的？**
+都是真的，口径不同——按层看三道门。`pnpm test:coverage`（逻辑层，约 93% 量级，2026-12-23 起含服务端）是 CI 必需门禁；
+`pnpm test:coverage:all`（全口径，约 65% 量级）把业务页面计入分母，同样带下限棘轮；数据访问层由 PostgreSQL 真库集成测试
+（`pnpm test:server:integration`）单独门禁。详见 [构建与测试](./06-build-and-test.md)。
+
+**Q5b：本地跑覆盖率显示 `Unknown% (0/0)`，是不是没测到？**
+不是。这是 istanbul 收集异常（在 git worktree 检出里会出现），而且此时阈值不会被求值、退出码仍是 0。
+请换到主检出复跑；CI 另有"覆盖率分母低于下限即失败"的兜底步骤。
 
 **Q6：CI 的 Type check 过了，为什么 Build 还是失败？**
 类型检查不验证依赖的运行时兼容性。例如 `@vitejs/plugin-react` 6.x 的类型没问题，但运行时要 import `vite/internal`，
