@@ -1,8 +1,11 @@
 name: Docker Smoke
 
 # 容器线周冒烟（终审教训：容器线断裂 35 天无人察觉）。
-# 每周一构建镜像 + 运行 + 三探（首页 200 / 页面标识 / SPA 深路由），
-# 失败即 run 标红 + Actions 邮件通知，堵住"主线绿、容器线烂"的盲区。
+# 每周一构建镜像 + 运行 + 探测，失败即 run 标红 + Actions 邮件通知：
+#   smoke —— 前端 nginx 镜像三探（首页 200 / 页面标识 / SPA 深路由）
+#   api   —— 自托管 API 镜像（2026-12-23 新增）：启动即迁移，/healthz 须返回 db:true。
+#            此前 API 镜像只在推送 tag 时才构建（docker-release.yml），断裂要等到发版才暴露。
+# GitHub 的 schedule 是尽力而为（本仓库实测每天只生效数次），"周一 05:30" 只是 cron 配置。
 
 permissions:
   contents: read
@@ -15,6 +18,7 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,3 +43,51 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker rm -f smoke 2>/dev/null || true
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # 一次性的冒烟库：trust 认证，凭据不落任何字面量；JWT_SECRET 运行时生成
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: yyc3_admin
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build API image
+        run: docker build -f Dockerfile.server -t yyc3-admin-api:smoke .
+
+      - name: Run & verify（启动即迁移 → /healthz 含 db 探针）
+        run: |
+          docker run -d --name api-smoke --network host \
+            -e DATABASE_URL=postgres://smoke@localhost:5433/yyc3_admin \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e PORT=8787 yyc3-admin-api:smoke
+          ok=""
+          for _ in $(seq 1 90); do
+            if curl -sf http://localhost:8787/healthz > /tmp/healthz.json 2>/dev/null; then ok=1; break; fi
+            sleep 1
+          done
+          cat /tmp/healthz.json 2>/dev/null || true
+          echo
+          if [ -z "$ok" ] || ! grep -q '"db":true' /tmp/healthz.json; then
+            echo "::error::api smoke failed"
+            docker logs api-smoke 2>&1 | tail -40
+            exit 1
+          fi
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f api-smoke 2>/dev/null || true

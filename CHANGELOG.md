@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added（CI · 观测与盲区闭环）
+
+> 2026-12-23 生产落地闭环批次。三项实证盲区：Firefox / WebKit 项目从未被任何流水线执行过；
+> Deploy 瞬时失败只有日志里一条 warning；API 镜像只在发 tag 时才构建，断裂要等发版才暴露。
+
+- **`ci.yml` 新增 `e2e-cross-browser` 作业**（矩阵 firefox / webkit，`needs: quality`）：
+  本地实测 Firefox 73→74 / WebKit 74/74 后纳入；不在分支保护必需检查内（纳入前只公示不拦截，需维护者决策）。
+  移动端项目不纳入（同一轮实测均 11 过 / 62 败，用例未按项目区分，配置已改为 `E2E_MOBILE` 按需）
+- **`ci.yml` e2e 作业新增服务端真库集成测试**：复用该作业的 PostgreSQL service 运行
+  `pnpm test:server:integration`（数据访问层门禁 ≥ 95/85/95/95）
+- **`ci.yml` 覆盖率全口径改门禁 + 收集兜底**：`COV_ALL` 带下限棘轮（随测试批次落地）；
+  新增 sanity 步骤——istanbul 收集异常时报告为 0/0 且退出码为 0（git worktree 检出实测踩中），
+  分母低于下限即失败，堵住「门禁静默放行」
+- **`ci.yml` quality 作业**：同 PR 新推送取消旧运行（`concurrency`，main 不取消）；`timeout-minutes: 30`；
+  开发依赖全范围审计（不阻断，高危及以上写入 job summary + warning）
+- **`deploy.yml`**：`timeout-minutes: 20`；`deploy-pages` 瞬时失败（run 51244382424 取证）等 15 秒重试一次；
+  `environment.url` 兼容重试路径
+- **`ci-stall.yml` 三项判定告警**（各维护带标签 Issue，恢复自动关闭）：main 红盘 ≥ 48h
+  （`ci-stall-alert`）；最近成功 CI 后 ≥ 2h 无成功 Deploy（`deploy-stall-alert`）；辅助 workflow
+  连续 3 次有效运行全失败（`workflow-failure-alert`——Dependabot auto-merge 坏了近一个月无人察觉的教训）
+- **`docker-smoke.yml` 新增 `api` 作业**：构建 `Dockerfile.server` + 一次性 PostgreSQL（trust 认证，
+  `JWT_SECRET` 运行时生成）→ 启动即迁移 → `/healthz` 须含 `db:true`
+- **`uptime.yml`** 两个作业加 `timeout-minutes: 10`
+- 告警标签：`ci-stall-alert` / `deploy-stall-alert` / `workflow-failure-alert` / `uptime-alert` / `api-health-alert`
+
 ### Added（测试体系 · 覆盖率三道门）
 
 > 2026-12-23 生产落地闭环批次。此前 `server/**` 完全不在覆盖率分母里（实测仅 35.3% 语句）、

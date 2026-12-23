@@ -5,6 +5,12 @@ name: CI
 permissions:
   contents: read
 
+# 同一 PR 的新推送取消尚未结束的旧运行（结果只对最新提交有意义，也省 runner）。
+# main 上的 push 不取消：Deploy 依赖 CI 结论，中断会留下「CI 无结论」的窗口。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   push:
     branches: [main, develop]
@@ -20,6 +26,8 @@ jobs:
   # ==========================================
   quality:
     runs-on: ubuntu-latest
+    # 默认上限 6 小时；门禁卡死时不该空耗 runner（e2e job 已是 30 分钟）
+    timeout-minutes: 30
     strategy:
       matrix:
         node-version: [22, 24]
@@ -54,13 +62,38 @@ jobs:
       - name: Supply-chain audit (prod deps)
         run: pnpm audit --prod --audit-level high
 
+      # ── 开发依赖审计(不阻断,只公示):生产门禁看不到工具链的漏洞。
+      # 2026-12-23 实证:Dependabot 面板上 19 条开发依赖告警(含 2 条 critical)开了近三个月,
+      # 只看 --prod 的门禁一直是绿的。传递依赖的修法是 pnpm-workspace.yaml 的 overrides。
+      - name: Dependency audit (all scopes, advisory)
+        if: matrix.node-version == 22
+        run: |
+          RC=0
+          pnpm audit --audit-level high > audit-all.txt 2>&1 || RC=$?
+          if [ "$RC" -eq 0 ]; then
+            echo "no high-or-above advisories in any scope"
+            exit 0
+          fi
+          {
+            echo "## ⚠️ Dependency audit — all scopes"
+            echo
+            echo "High-or-above advisories **outside the production gate** (development toolchain)."
+            echo "Fix transitive issues with overrides in \`pnpm-workspace.yaml\`; see the Dependabot alert panel."
+            echo
+            echo '```'
+            tail -n 60 audit-all.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=dependency audit (all scopes)::high-or-above advisories in non-production dependencies — see the job summary"
+
       # ── 死代码门:未引用文件/未用依赖必须为 0(F-06 防回流) ──
       # 注:unimported 退出码含 1 条 monaco `?worker` unresolved 误报
       # (Vite 构建期语法,实测有效),故以计数判定而非退出码;
       # tw-animate-css 仅经 CSS @import 消费,已在 .unimportedrc.json 声明忽略
+      # (用 pnpm exec 而非 npx:只跑锁文件里已安装的二进制,不会临时下载)
       - name: Dead code & unused dependency gate (unimported)
         run: |
-          npx unimported > unimported-report.txt || true
+          pnpm exec unimported > unimported-report.txt || true
           cat unimported-report.txt
           UNUSED=$(awk '/^ *unused dependencies/{print $NF}' unimported-report.txt)
           FILES=$(awk '/^ *unimported files/{print $NF}' unimported-report.txt)
@@ -72,16 +105,30 @@ jobs:
 
       # ── 循环依赖门:madge 检出循环即阻断 ──
       - name: Circular dependency gate (madge)
-        run: npx madge --circular --extensions ts,tsx src/
+        run: pnpm exec madge --circular --extensions ts,tsx src/
 
       - name: Unit tests with coverage
         run: pnpm test:coverage
 
-      # ── 覆盖率公示口径(COV_ALL 全口径,不设阈值,见 vitest.config.ts F-12 注释)──
-      # 仅 Node 22 跑一次以省 runner;全口径含 E2E 守护的页面组件,用于诚实公示
-      - name: Coverage disclosure (COV_ALL full scope, no gate)
+      # ── 覆盖率全口径棘轮(COV_ALL;2026-12-23 起带下限,阈值见 vitest.config.ts)──
+      # 仅 Node 22 跑一次以省 runner;含 E2E 守护的页面组件,是整体水平的诚实口径
+      - name: Coverage full scope (COV_ALL ratchet gate)
         if: matrix.node-version == 22
         run: pnpm test:coverage:all
+
+      # ── 覆盖率收集兜底 ──
+      # istanbul 收集异常时报告为 0/0 且退出码为 0,阈值根本不会被求值,门禁静默放行
+      # (2026-12-23 在 git worktree 检出里实测踩中;主检出与 CI 正常)。
+      # 全口径分母 2026-12-23 为 7334 条语句,下限取 5000。
+      - name: Coverage sanity (fail on empty collection)
+        if: matrix.node-version == 22
+        run: |
+          TOTAL=$(node -e "const c=require('./coverage/coverage-final.json');let n=0;for(const f of Object.values(c))n+=Object.keys(f.s).length;console.log(n)")
+          echo "full-scope statements: ${TOTAL}"
+          if [ "${TOTAL}" -lt 5000 ]; then
+            echo "::error::coverage collection looks empty or truncated (${TOTAL} statements, expected >= 5000)"
+            exit 1
+          fi
 
       - name: Upload coverage reports
         if: matrix.node-version == 22
@@ -142,6 +189,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # ── 服务端数据访问层真库门禁(vitest.integration.config.ts;阈值 ≥ 95/85/95/95)──
+      # 复用本 job 的 PostgreSQL service;数据挂在随机命名的测试用户下,结束级联清理,
+      # 不影响随后的 E2E(迁移幂等,这里只是提前应用)
+      - name: Server integration tests (real PostgreSQL)
+        env:
+          TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
+        run: pnpm test:server:integration
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
@@ -201,5 +256,113 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  # ==========================================
+  # Job 3: 跨浏览器 E2E（Playwright，Firefox / WebKit）
+  # ==========================================
+  # 2026-12-23 新增。firefox / webkit 两个项目此前只存在于 playwright.config.ts,
+  # 从未被任何流水线执行过;当日本地实测(macOS)Firefox 73/74、WebKit 74/74。
+  # 移动端项目不纳入:同一轮实测 Mobile Chrome / Mobile Safari 均为 11 过 / 62 败,
+  # 用例未按项目区分(配置里已改为 E2E_MOBILE 按需启用)。
+  # 注意:本作业不在分支保护的必需检查内——纳入前它只公示不拦截(需维护者决策)。
+  # 服务器生命周期管理与 e2e job 相同(预启动 + always() 回收),原因见那里的注释。
+  e2e-cross-browser:
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: yyc3_admin
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5433/yyc3_admin
+      JWT_SECRET: ci-e2e-jwt-secret-0123456789abcdef0123456789abcdef
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pnpm（版本由 package.json packageManager 单一真源提供）
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Build E2E bundle (VITE_E2E + VITE_API_MODE inline)
+        run: VITE_E2E=true VITE_API_MODE=true pnpm build
+
+      - name: Migrate database (幂等)
+        run: pnpm db:migrate
+
+      - name: Start API server (serve)
+        run: |
+          nohup env API_ALLOWED_ORIGINS=http://localhost:5173 AUTH_RATELIMIT_DISABLED=true pnpm start:server >/tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8787/healthz >/dev/null && echo "api up (${i}s)" && exit 0
+            sleep 1
+          done
+          echo "::error::api failed to start"; tail -30 /tmp/api.log; exit 1
+
+      - name: Start preview server
+        run: |
+          nohup pnpm preview --port 5173 --strictPort >/tmp/preview.log 2>&1 &
+          echo $! > /tmp/preview.pid
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5173/ >/dev/null && echo "preview up (${i}s)" && exit 0
+            sleep 1
+          done
+          echo "::error::preview failed to start"; tail -30 /tmp/preview.log; exit 1
+
+      - name: Run E2E tests
+        run: pnpm test:e2e --project=${{ matrix.browser }} --workers=1
+
+      - name: Stop preview server
+        if: always()
+        run: |
+          kill "$(cat /tmp/preview.pid 2>/dev/null)" 2>/dev/null || true
+          kill "$(cat /tmp/api.pid 2>/dev/null)" 2>/dev/null || true
+          fuser -k 5173/tcp 2>/dev/null || true
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 30
+
+      - name: Upload Playwright test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-test-results-${{ matrix.browser }}
           path: test-results/
           retention-days: 7

@@ -121,6 +121,11 @@ docker compose up -d                      # healthcheck 通过即恢复
    （本次终审取证：branches 棘轮抖动致停发 35 天）。
 2. 恢复步骤：`gh run view <run_id> --log-failed` 定位失败门 → 修复或按「棘轮取整
    防抖动」惯例校准阈值（附取证注释）→ push 后确认 CI 绿 → 确认 Deploy run 不再被 skip。
+3. **自动告警（2026-12-23 起）**：`ci-stall.yml` 每次运行做三项判定，各维护一个带标签的告警 Issue，
+   恢复后自动关闭——① main 红盘 ≥ 48h（`ci-stall-alert`）；② 最近一次成功的 CI 之后 ≥ 2h 仍没有成功的
+   Deploy（`deploy-stall-alert`）；③ 辅助 workflow 最近 3 次有效运行全部失败（`workflow-failure-alert`）。
+   `schedule` 是尽力而为（本仓库每天约 3 次），告警有小时级延迟；`deploy.yml` 对 deploy-pages 的瞬时故障
+   会先自动重试一次，出现 ② 说明重试后仍未恢复。
 
 ### 5.4 数据库巡检与恢复演练（2026-11-21 落地，命令固化）
 

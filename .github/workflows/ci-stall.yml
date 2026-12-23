@@ -1,9 +1,14 @@
 name: CI Stall Alert
 
-# CI 红盘停摆告警（终审 P1/P2 整改：防"连红 36 天无人察觉"复发）。
-# 每小时检查 main 最新 CI 结论：failure 且 age ≥48h → 创建/刷新
-# label=ci-stall-alert 告警 issue；恢复 success → 自动关闭。
-# 48h 宽限窗：允许正常修复时间，超窗即升级为停摆告警。
+# CI / Deploy / 辅助 workflow 的停摆与失败告警（终审 P1/P2 整改 + 2026-12-23 扩展）。
+# 每次运行做三项检查，各维护一个带标签的告警 issue，恢复后自动关闭：
+#   ① main 最新 CI 为 failure 且持续 ≥48h                  → ci-stall-alert
+#   ② main 最近一次成功的 CI 之后 ≥2h 仍没有成功的 Deploy     → deploy-stall-alert
+#   ③ 辅助 workflow 最近 3 次有效运行全部 failure             → workflow-failure-alert
+# ②③ 是 2026-12-23 的两处盲区：Deploy 在 CI 全绿时瞬时失败、Dependabot auto-merge
+# 坏了近一个月，当时都没有任何告警会动作。
+# 注意：GitHub 的 schedule 是尽力而为，本仓库实测每天只生效数次（cron 是每小时），
+# 所以下面的时长都是下限，告警可能有小时级延迟。
 
 permissions:
   contents: read
@@ -17,65 +22,156 @@ on:
 jobs:
   ci-stall:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: 检查 main 最新 CI 结论与停摆时长
+      - name: 采集运行记录
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="${{ github.repository }}"
+          gh run list -R "$REPO" --workflow CI --branch main --limit 10 \
+            --json databaseId,conclusion,status,createdAt,updatedAt > "$RUNNER_TEMP/ci.json"
+          gh run list -R "$REPO" --workflow deploy.yml --branch main --limit 10 \
+            --json databaseId,conclusion,status,createdAt,updatedAt > "$RUNNER_TEMP/deploy.json"
+          i=0
+          for wf in dependabot-auto-merge.yml docker-smoke.yml docker-release.yml ci-sync.yml; do
+            i=$((i + 1))
+            gh run list -R "$REPO" --workflow "$wf" --limit 10 \
+              --json workflowName,conclusion,status > "$RUNNER_TEMP/aux-$i.json"
+          done
+
+      - name: 三项判定
         id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          LATEST=$(gh run list -R "${{ github.repository }}" --workflow CI --branch main --limit 1 \
-            --json conclusion,createdAt --jq '.[0]')
-          CONC=$(echo "$LATEST" | python3 -c 'import json,sys; print(json.load(sys.stdin)["conclusion"])')
-          CREATED=$(echo "$LATEST" | python3 -c 'import json,sys; print(json.load(sys.stdin)["createdAt"])')
-          AGE_H=$(( ($(date +%s) - $(date -d "$CREATED" +%s)) / 3600 ))
-          echo "latest main CI: ${CONC}, age ${AGE_H}h"
-          echo "latest=${CONC}" >> "$GITHUB_OUTPUT"
-          if [ "$CONC" = "failure" ] && [ "$AGE_H" -ge 48 ]; then
-            echo "stalled=true" >> "$GITHUB_OUTPUT"
-            echo "stalled_age=${AGE_H}h" >> "$GITHUB_OUTPUT"
-          else
-            echo "stalled=false" >> "$GITHUB_OUTPUT"
-          fi
+          python3 <<'PY'
+          import glob
+          import json
+          import os
+          import time
+          from datetime import datetime, timezone
 
-      - name: 停摆 → 创建/刷新告警 issue
-        if: steps.check.outputs.stalled == 'true'
+          T = os.environ["RUNNER_TEMP"]
+          OUT = os.environ["GITHUB_OUTPUT"]
+          now = time.time()
+
+
+          def emit(key, value):
+              line = f"{key}={value}"
+              print(line)
+              with open(OUT, "a") as fh:
+                  fh.write(line + "\n")
+
+
+          def ts(value):
+              return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+
+
+          def hours_ago(value):
+              return (now - ts(value)) / 3600.0
+
+
+          def load(name):
+              with open(os.path.join(T, name)) as fh:
+                  return json.load(fh)
+
+
+          ci = load("ci.json")
+          deploy = load("deploy.json")
+
+          # ① main CI 停摆：最新一次为 failure 且 age ≥ 48h
+          latest = ci[0] if ci else None
+          ci_stalled = bool(latest) and latest["conclusion"] == "failure" and hours_ago(latest["createdAt"]) >= 48
+
+          # ② Deploy 停摆：最近一次成功的 CI 之后 ≥ 2h 没有成功的 Deploy，且当前没有进行中的 Deploy
+          ok_ci = next((r for r in ci if r["conclusion"] == "success"), None)
+          ok_deploy = next((r for r in deploy if r["conclusion"] == "success"), None)
+          deploy_running = any(r["status"] != "completed" for r in deploy)
+          deploy_stalled = False
+          behind_h = 0.0
+          if ok_ci and not deploy_running:
+              deployed_after = ok_deploy is not None and ts(ok_deploy["updatedAt"]) >= ts(ok_ci["updatedAt"])
+              behind_h = hours_ago(ok_ci["updatedAt"])
+              deploy_stalled = (not deployed_after) and behind_h >= 2
+
+          # ③ 辅助 workflow 连续失败：最近 3 次有效运行（排除 skipped / cancelled）全部 failure
+          failing = []
+          for path in sorted(glob.glob(os.path.join(T, "aux-*.json"))):
+              runs = [
+                  r for r in load(os.path.basename(path))
+                  if r["status"] == "completed" and r["conclusion"] in ("success", "failure")
+              ]
+              if len(runs) >= 3 and all(r["conclusion"] == "failure" for r in runs[:3]):
+                  failing.append(runs[0]["workflowName"])
+
+          emit("ci_stalled", "true" if ci_stalled else "false")
+          emit("ci_latest", latest["conclusion"] if latest else "none")
+          emit("ci_age_h", int(hours_ago(latest["createdAt"])) if latest else 0)
+          emit("deploy_stalled", "true" if deploy_stalled else "false")
+          emit("deploy_behind_h", int(behind_h))
+          emit("aux_failing", ",".join(failing))
+          PY
+
+      - name: 处置告警 issue
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_STALLED: ${{ steps.check.outputs.ci_stalled }}
+          CI_LATEST: ${{ steps.check.outputs.ci_latest }}
+          CI_AGE_H: ${{ steps.check.outputs.ci_age_h }}
+          DEPLOY_STALLED: ${{ steps.check.outputs.deploy_stalled }}
+          DEPLOY_BEHIND_H: ${{ steps.check.outputs.deploy_behind_h }}
+          AUX_FAILING: ${{ steps.check.outputs.aux_failing }}
         run: |
+          REPO="${{ github.repository }}"
+          open_issue() { gh api "repos/${REPO}/issues?labels=${1}&state=open" --jq '.[0].number // empty'; }
+          alert() {
+            local num
+            num=$(open_issue "$1")
+            if [ -z "$num" ]; then
+              gh api "repos/${REPO}/issues" -f title="$2" -f body="$3" -f "labels[]=${1}" >/dev/null
+              echo "created $1"
+            else
+              gh api "repos/${REPO}/issues/${num}" -X PATCH -f title="$2" -f body="$3" >/dev/null
+              echo "refreshed $1 #${num}"
+            fi
+          }
+          resolve() {
+            local num
+            num=$(open_issue "$1")
+            if [ -n "$num" ]; then
+              gh api "repos/${REPO}/issues/${num}" -X PATCH -f state=closed -f state_reason=completed >/dev/null
+              gh api "repos/${REPO}/issues/${num}/comments" -f body="$2" >/dev/null
+              echo "closed $1 #${num}"
+            fi
+          }
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          ISSUE_NUM=$(gh api "repos/${{ github.repository }}/issues?labels=ci-stall-alert&state=open" --jq '.[0].number // empty')
-          if [ -z "$ISSUE_NUM" ]; then
-            gh api repos/${{ github.repository }}/issues \
-              -f title="🚨 [ci-stall] main CI 红盘停摆告警" \
-              -f body="main 分支最新 CI 为 failure 且已持续 ≥48h（当前 age：${{ steps.check.outputs.stalled_age }}）。
+          AUX_LIST=$(echo "$AUX_FAILING" | tr ',' '\n' | sed 's/^/- /')
 
-          - 首次告警：${NOW}
+          if [ "$CI_STALLED" = "true" ]; then
+            alert ci-stall-alert "🚨 [ci-stall] main CI 红盘停摆告警" "main 分支最新 CI 为 failure 且已持续 ≥48h（当前 age：${CI_AGE_H}h）。
+
+          - 最近观测：${NOW}
           - 处置：gh run view <run_id> --log-failed 取证 → 修复 → push → 确认绿盘
-          - 手册：docs/RELEASE-RUNBOOK.md §5.3" \
-              -f 'labels[]=ci-stall-alert'
-            echo "alert issue created"
-          else
-            gh api repos/${{ github.repository }}/issues/${ISSUE_NUM} \
-              -X PATCH \
-              -f body="main 分支最新 CI 为 failure 且已持续 ≥48h（当前 age：${{ steps.check.outputs.stalled_age }}）。
-
-          - 持续停摆中，最近观测：${NOW}
-          - 手册：docs/RELEASE-RUNBOOK.md §5.3" \
-              -f title="🚨 [ci-stall] main CI 红盘停摆告警" \
-              >/dev/null
-            echo "alert issue refreshed: #${ISSUE_NUM}"
+          - 手册：docs/RELEASE-RUNBOOK.md §5.3"
+          elif [ "$CI_LATEST" = "success" ]; then
+            resolve ci-stall-alert "✅ main CI 已恢复 success，停摆告警自动关闭：${NOW}"
           fi
 
-      - name: 绿盘 → 自动关闭停摆告警
-        if: steps.check.outputs.latest == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ISSUE_NUM=$(gh api "repos/${{ github.repository }}/issues?labels=ci-stall-alert&state=open" --jq '.[0].number // empty')
-          if [ -n "$ISSUE_NUM" ]; then
-            gh api repos/${{ github.repository }}/issues/${ISSUE_NUM} \
-              -X PATCH -f state=closed -f state_reason=completed >/dev/null
-            gh api repos/${{ github.repository }}/issues/${ISSUE_NUM}/comments \
-              -f body="✅ main CI 已恢复 success，停摆告警自动关闭：$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "alert issue #${ISSUE_NUM} auto-closed"
+          if [ "$DEPLOY_STALLED" = "true" ]; then
+            alert deploy-stall-alert "🚨 [deploy-stall] 生产部署落后于 main 告警" "main 最近一次成功的 CI 之后已 ≥2h 没有成功的 Deploy（当前落后：${DEPLOY_BEHIND_H}h），生产可能落后于 main。
+
+          - 最近观测：${NOW}
+          - 处置：在 Actions 里查看 Deploy to GitHub Pages 最近一次运行；必要时手动触发 deploy.yml
+          - ci-sync.yml 守卫会自动重跑一次失败的 Deploy；出现本告警说明重跑后仍未恢复，或 Deploy 根本没有触发"
+          else
+            resolve deploy-stall-alert "✅ 已有成功的 Deploy 跟上主干 CI，告警自动关闭：${NOW}"
+          fi
+
+          if [ -n "$AUX_FAILING" ]; then
+            alert workflow-failure-alert "🚨 [workflow-failure] 辅助 workflow 连续失败告警" "以下辅助 workflow 最近 3 次有效运行全部失败：
+
+          ${AUX_LIST}
+          - 最近观测：${NOW}
+          - 处置：到 Actions 里按 workflow 查看失败日志。教训：Dependabot auto-merge 坏了近一个月没人知道（2026-12-23）"
+          else
+            resolve workflow-failure-alert "✅ 辅助 workflow 已不再连续失败，告警自动关闭：${NOW}"
           fi

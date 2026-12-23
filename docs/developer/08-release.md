@@ -2,7 +2,7 @@
 @file: docs/developer/08-release.md
 @description: YYC³ Administration 开发者文档 · 发布——两条交付线、标准发版步骤、版本号同步点、自动化清单、自动合并与主干同步
 @author: YanYuCloudCube Team
-@version: v1.0.1
+@version: v1.1.0
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -90,18 +90,18 @@ git push origin vx.y.z
 
 ## 3. 自动化清单
 
-| 工作流                         | 触发                                  | 作用                                                                   |
-| :----------------------------- | :------------------------------------ | :--------------------------------------------------------------------- |
-| `ci.yml`                       | push / PR（`main`、`develop`）；手动  | 质量门禁 + E2E                                                         |
-| `deploy.yml`                   | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行）                     |
-| `codeql.yml`                   | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                           |
-| `docker-release.yml`           | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                       |
-| `docker-smoke.yml`             | 每周一 05:30 UTC                      | 容器冒烟                                                               |
-| `uptime.yml`                   | cron `*/5`（实测每天 1–6 次）；手动   | 站点拨测；可选的 API 拨测                                              |
-| `ci-stall.yml`                 | cron 每小时（实测每天约 3 次）；手动  | main 连续红盘 ≥ 48 小时时建告警 Issue，恢复后自动关闭                  |
-| `dependabot-auto-merge.yml`    | Dependabot 的 PR                      | 为 minor / patch 更新启用自动合并（major 留给人工）；合并后补跑主干 CI |
-| `ci-sync.yml`                  | cron `*/15`（频率无保证）；手动       | 主干同步守卫（兜底）：补跑缺失的主干 CI；Deploy 失败时重跑一次         |
-| Dependabot（`dependabot.yml`） | 每周一                                | npm 与 GitHub Actions 的升级 PR（minor/patch 分组）                    |
+| 工作流                         | 触发                                  | 作用                                                                                          |
+| :----------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------------- |
+| `ci.yml`                       | push / PR（`main`、`develop`）；手动  | 质量门禁 + 覆盖率三道门 + E2E（chromium 为必需检查；Firefox / WebKit 为跨浏览器作业）         |
+| `deploy.yml`                   | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行；deploy-pages 瞬时失败自动重试一次）         |
+| `codeql.yml`                   | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                                                  |
+| `docker-release.yml`           | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                                              |
+| `docker-smoke.yml`             | 每周一 05:30 UTC；手动                | 容器冒烟：前端镜像三探 + API 镜像（启动即迁移 → `/healthz` 含 db 探针）                       |
+| `uptime.yml`                   | cron `*/5`（实测每天 1–6 次）；手动   | 站点拨测；可选的 API 拨测                                                                     |
+| `ci-stall.yml`                 | cron 每小时（实测每天约 3 次）；手动  | 三项告警：main 红盘 ≥ 48h、Deploy 落后 main ≥ 2h、辅助 workflow 连续 3 次失败；恢复后自动关闭 |
+| `dependabot-auto-merge.yml`    | Dependabot 的 PR                      | 为 minor / patch 更新启用自动合并（major 留给人工）；合并后补跑主干 CI                        |
+| `ci-sync.yml`                  | cron `*/15`（频率无保证）；手动       | 主干同步守卫（兜底）：补跑缺失的主干 CI；Deploy 失败时重跑一次                                |
+| Dependabot（`dependabot.yml`） | 每周一                                | npm 与 GitHub Actions 的升级 PR（minor/patch 分组）                                           |
 
 > GitHub 的 `schedule` 是尽力而为的。本仓库 `uptime.yml`（cron `*/5`，即每天应跑 288 次）在过去一个月里
 > 每天只触发 1–6 次，`ci-stall.yml`（cron 每小时）每天约 3 次。上表「触发」列写的是 cron 配置，不是保证的执行频率；
@@ -121,8 +121,9 @@ main HEAD 必须仍是该合并提交（已前进则由更新的提交负责验�
 
 **已知机制**：自动合并是以仓库 `GITHUB_TOKEN` 启用的，而 GitHub 对该 token 产生的事件**不再触发新的 workflow run**。
 因此**自动合入 main 的提交不会触发 main 的 CI / CodeQL / Deploy**——人工合并则正常触发。
-此外 Deploy 的最后一步依赖 GitHub 的工件与 Pages 接口，偶发瞬时故障；而 `ci-stall.yml` 只读 main 最近一次 CI 的结论，
-「CI 成功但 Deploy 失败」时它不会动作。
+此外 Deploy 的最后一步依赖 GitHub 的工件与 Pages 接口，偶发瞬时故障。`deploy.yml` 现在在第一次失败后等 15 秒重试一次；
+仍未恢复时由 `ci-sync.yml` 重跑、`ci-stall.yml` 的 `deploy-stall-alert` 告警兜底
+（此前 `ci-stall.yml` 只读 main 最近一次 CI 的结论，「CI 成功但 Deploy 失败」时它不会动作）。
 
 **守卫（兜底）**：`ci-sync.yml` 每次运行时维护一个不变量：**main HEAD 的主干 CI 已成功，且其后有成功的 Deploy**。
 它的 cron 是 `*/15 * * * *`，但如第 3 节所述，GitHub 的定时触发在本仓库没有频率保证——所以它只负责兜底
@@ -165,7 +166,7 @@ main HEAD 必须仍是该合并提交（已前进则由更新的提交负责验�
 
 | 属性     | 值                                                                                                                                        |
 | :------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| 文档版本 | v1.0.1                                                                                                                                    |
+| 文档版本 | v1.1.0                                                                                                                                    |
 | 创建日期 | 2026-12-23                                                                                                                                |
 | 更新日期 | 2026-12-23                                                                                                                                |
 | 追溯ID   | yyc3-admin-devdocs-20261223                                                                                                               |

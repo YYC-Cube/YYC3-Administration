@@ -32,6 +32,7 @@ jobs:
        github.event.workflow_run.head_branch == 'main')
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     permissions:
       contents: read
@@ -40,7 +41,7 @@ jobs:
 
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
 
     steps:
       - name: Checkout (CI-verified commit)
@@ -78,6 +79,20 @@ jobs:
         with:
           path: dist
 
+      # deploy-pages 依赖 GitHub 的工件与 Pages 接口,偶发瞬时故障(2026-12-23 run 51244382424:
+      # Upload artifact 成功,deploy-pages 却报 No artifacts named "github-pages")。
+      # 第一次失败不直接判定 job 失败,等 15 秒后重试一次;再失败才让 job 失败,
+      # 交由 ci-sync.yml 守卫重跑与 ci-stall.yml 告警。
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 15
+
+      - name: Deploy to GitHub Pages (retry once)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
