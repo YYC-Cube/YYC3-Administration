@@ -1,7 +1,9 @@
 name: Uptime Monitoring
 
 # 生产站可用性拨测（终审 P2/F-14 整改）。
-# 每 5 分钟拨测 https://admin.yyc3.vip：HTTP 200 + 页面标识。
+# cron 配的是每 5 分钟探测 https://admin.yyc3.vip：HTTP 200 + 页面标识；
+# 但 GitHub 的 schedule 是尽力而为——本仓库实测每天只触发 1–6 次（2026-11-24 至 12-23），
+# 不能当作实时监控；需要真正的拨测请用外部监控服务。
 # 失败 → 创建/刷新 label=uptime-alert 告警 issue；恢复 → 自动关闭。
 # 注意：仓库 60 天无活动时 GitHub 会停用 scheduled workflows。
 
@@ -18,6 +20,7 @@ jobs:
   # 主拨测:Pages 前端站(恒定执行)
   uptime:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: 拨测生产站
         id: probe
@@ -77,6 +80,7 @@ jobs:
   # ── 自托管 API 拨测(P9):仓库 Variables 配置 API_HEALTH_URL 后自动启用 ──
   api-health:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: vars.API_HEALTH_URL != ''
     steps:
       - name: 拨测自托管 API(/healthz 含 db 探针)
