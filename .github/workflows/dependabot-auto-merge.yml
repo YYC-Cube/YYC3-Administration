@@ -7,16 +7,31 @@ name: Dependabot auto-merge
 #    上线起对每个 Dependabot PR 必挂，自动合并实际从未生效；
 # ② update-type 是普通字符串（如 version-update:semver-patch），contains() 直接匹配
 #    即可，无需 fromJSON。该输出描述为"本次 PR 的最高语义化版本变更"，分组更新同样适用。
+# 补充（2026-12-23 二次修复）：
+# ③ 自动合并由本 workflow 以 GITHUB_TOKEN 启用，GitHub 不为该 token 产生的事件触发新的
+#    workflow run——自动合入 main 的提交没有主干 CI / Deploy。GitHub 的 schedule 触发在
+#    本仓库实测每天只生效数次（uptime.yml 配 */5，实际每天 1–6 次），ci-sync.yml 守卫
+#    不能单独依赖。故在本 job 内等到合并完成，再显式 workflow_dispatch 补跑主干 CI
+#    （ci.yml 成功后经 workflow_run 触发 Deploy）；ci-sync.yml 保留为兜底。
+# ④ 启用步骤改为幂等：PR 已启用自动合并时不再重复调用，避免 force-push 触发重跑时
+#    重复启用报错、跳过后续补跑。
 on: pull_request
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
+
+# 同一 PR 只保留最新的等待者（force-push / rebase 触发新 run 时取消旧 run，避免重复补跑）
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   auto-merge:
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         id: meta
@@ -24,7 +39,52 @@ jobs:
         if: >-
           contains(steps.meta.outputs.update-type, 'version-update:semver-minor') ||
           contains(steps.meta.outputs.update-type, 'version-update:semver-patch')
-        run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{github.event.pull_request.html_url}}
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        run: |
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            echo "::notice title=auto-merge::自动合并此前已启用，无需重复启用"
+          else
+            gh pr merge --auto --squash "$PR_URL"
+          fi
+      - name: 合并完成后补跑主干 CI
+        if: >-
+          contains(steps.meta.outputs.update-type, 'version-update:semver-minor') ||
+          contains(steps.meta.outputs.update-type, 'version-update:semver-patch')
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          PR_URL: ${{github.event.pull_request.html_url}}
+          REPO: ${{github.repository}}
+        run: |
+          # 等待自动合并：三项必需检查约需 13–15 分钟，最多等 30 分钟
+          MERGED_SHA=""
+          FAILS=0
+          for _ in $(seq 1 60); do
+            STATE="$(gh pr view "$PR_URL" --json state,mergeCommit --jq '"\(.state) \(.mergeCommit.oid // "")"' 2>/dev/null)" || { STATE="OPEN "; FAILS=$(( FAILS + 1 )); }
+            case "$STATE" in
+              "MERGED "*) MERGED_SHA="${STATE#MERGED }"; break ;;
+              CLOSED*) echo "::notice title=auto-merge::PR 未合并即关闭，无需补跑"; exit 0 ;;
+            esac
+            sleep 30
+          done
+          [ "$FAILS" -eq 0 ] || echo "::warning title=auto-merge::PR 状态查询失败 ${FAILS} 次（瞬时失败会自动重试）"
+          if [ -z "$MERGED_SHA" ]; then
+            echo "::notice title=auto-merge::30 分钟内未见合并，交由 ci-sync.yml 守卫兜底"; exit 0
+          fi
+
+          sleep 20   # 若主干 CI 被自然触发，给它登记时间
+          HEAD_SHA="$(gh api "repos/$REPO/git/ref/heads/main" --jq '.object.sha' 2>/dev/null || true)"
+          if [ -z "$HEAD_SHA" ]; then
+            echo "::warning title=auto-merge::读不到 main HEAD，未补跑；由 ci-sync.yml 守卫兜底"; exit 0
+          fi
+          if [ "$HEAD_SHA" != "$MERGED_SHA" ]; then
+            echo "::notice title=auto-merge::main 已前进到 ${HEAD_SHA:0:7}，由更新的提交负责验证"; exit 0
+          fi
+          RUNS="$(gh run list -R "$REPO" --workflow ci.yml --branch main --limit 10 --json headSha --jq '.[].headSha' 2>/dev/null || true)"
+          if printf '%s\n' "$RUNS" | grep -q -x "$MERGED_SHA"; then
+            echo "::notice title=auto-merge::主干 CI 已在跑（${MERGED_SHA:0:7}），无需补跑"
+          else
+            gh workflow run ci.yml -R "$REPO" --ref main
+            echo "::notice title=auto-merge::已补跑主干 CI（${MERGED_SHA:0:7}）"
+          fi

@@ -2,7 +2,7 @@
 @file: docs/developer/09-faq.md
 @description: YYC³ Administration 开发者文档 · 常见问题——启动、数据路径、CSRF、覆盖率口径、依赖安装、合并纪律等高频问答
 @author: YanYuCloudCube Team
-@version: v1.0.0
+@version: v1.0.1
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -95,9 +95,10 @@ pnpm 11 不再读取 `package.json` 的 `pnpm` 字段。overrides、冷却期等
 **Q13：合入 main 后会自动上线吗？**
 会。main 上 CI 成功后 `deploy.yml` 自动部署到 `admin.yyc3.vip`。所以**不要在检查未通过时合并**。详见 [发布](./08-release.md)。
 
-**Q14：Dependabot 的 PR 被自动合并了，为什么没有触发部署？**
-自动合并以仓库 `GITHUB_TOKEN` 启用，GitHub 不为该 token 产生的事件触发新的 workflow run。
-`ci-sync.yml` 每 15 分钟检查 main 是否领先于主干 CI 并补跑；主干 CI 成功而 Deploy 失败时重跑该 Deploy 一次。详见 [发布](./08-release.md) 第 4 节。
+**Q14：Dependabot 的 PR 被自动合并了，会自动上线吗？**
+会，但不是靠合并事件本身。自动合并以仓库 `GITHUB_TOKEN` 启用，GitHub 不为该 token 产生的事件触发新的 workflow run。
+所以 `dependabot-auto-merge.yml` 在同一个 job 里等到 PR 合并完成后，显式补跑主干 CI（CI 成功后自动触发 Deploy），最多等 30 分钟。
+等待超时或 Deploy 瞬时失败时，由 `ci-sync.yml` 守卫兜底；该守卫靠定时触发，而 GitHub 的定时触发在本仓库每天只生效数次，不能单独依赖。详见 [发布](./08-release.md) 第 3、4 节。
 
 **Q15：怎么新增一个页面 / 一个接口 / 一个测试？**
 见 [项目结构](./03-project-structure.md) 第 4 节的落位约定。
@@ -114,7 +115,7 @@ pnpm 11 不再读取 `package.json` 的 `pnpm` 字段。overrides、冷却期等
 
 | 属性     | 值                                                                                |
 | :------- | :-------------------------------------------------------------------------------- |
-| 文档版本 | v1.0.0                                                                            |
+| 文档版本 | v1.0.1                                                                            |
 | 创建日期 | 2026-12-23                                                                        |
 | 更新日期 | 2026-12-23                                                                        |
 | 追溯ID   | yyc3-admin-devdocs-20261223                                                       |
