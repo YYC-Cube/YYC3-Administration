@@ -2,7 +2,7 @@
 @file: YYC3-Administration-全仓审核与CI衔接修复-会话日志-2026-12-23.md
 @description: 全仓深度审核、供应链漏洞闭环、dependabot 自动合并修复、主干红盘恢复、标规对齐的全程留痕（含本人失误的更正记录）
 @author: YanYuCloudCube Team
-@version: v1.1.1
+@version: v1.1.2
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -33,7 +33,8 @@
 
 本文是 2026-12-23 一次完整工作会话的留痕，时间一律为 UTC。v1.1.0 相对首版（随 PR #87 合入）的更正见 [§八](#八更正记录)；
 v1.1.1 更正了 v1.1.0 自身的一处错误（[§8.4](#84-v110-自身的错误)），并补记 04:19 之后的收尾工作：
-主干与生产的最终状态、守卫的实跑与定时触发的实测、本地 E2E 补跑、密钥扫描，以及据此新增的「合并后补跑」。
+主干与生产的最终状态、守卫的实跑与定时触发的实测、本地 E2E 补跑、密钥扫描，以及据此新增的「合并后补跑」；
+v1.1.2 补记收尾阶段才发现的开发依赖漏洞批次（[§十](#十开发依赖漏洞批次收尾阶段发现)）。
 
 ---
 
@@ -86,6 +87,9 @@ v1.1.1 更正了 v1.1.0 自身的一处错误（[§8.4](#84-v110-自身的错误
 | 04:44–04:57 | gitleaks 扫 main 全历史 7 处命中，逐条复核均为测试或占位值；同时发现 v1.1.0 报告把含内网地址的文档数写错（§8.4）                 |
 | 04:51       | 维护者合并 #90（hono 5，PR 检查全绿）→ `5121b19`；人工合并正常触发主干 CI                                                        |
 | 04:58 起    | 新增「自动合并后确定性补跑主干 CI」并更正文档（见 §六末、§七）                                                                   |
+| 05:03       | 推送 #96 时 GitHub 提示默认分支有 19 条 Dependabot 告警；核查为开发工具链的传递依赖（见 §十）                                    |
+| 05:05–05:20 | 开发依赖钉扎：全口径 `pnpm audit` 由 31 条降到 3 条 moderate；本地全门禁 + CI 同构 E2E 跑了两遍，全部通过                        |
+| 05:14       | #96 检查全绿后合入 `8d9d789`，主干 CI 触发                                                                                       |
 
 ---
 
@@ -200,17 +204,18 @@ main HEAD 仍是该合并提交；该提交没有主干 CI 记录。守卫保留
 
 ## 七、修复记录汇总
 
-| PR / 提交        | 变更                                                                                                                                     | 状态                             |
-| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
-| #86（`58b2cd5`） | 供应链 4 漏洞闭环（overrides 钉扎 dompurify 3.5.2、es-toolkit 1.54.0；hono ^4.13.27）；`dependabot-auto-merge.yml` 输出名修正 + SHA 固定 | 已合并，已部署                   |
-| #87（`ef29e63`） | README 标规对齐、社区健康文件校准、首版报告（含后续更正的错误，见 §八）                                                                  | 维护者合并，已部署               |
-| #88（`95cf26b`） | 主干恢复：lucide 未用导入 / plugin-react 退回 5.x + dependabot ignore / 锁文件对齐                                                       | 已合并；主干 CI 绿，已部署       |
-| #89（`2b6f78c`） | `ci-sync.yml` 守卫初版 + `ci.yml` `workflow_dispatch`                                                                                    | 已合并，已部署                   |
-| #93（`0eed3fd`） | 守卫补 Deploy 自愈（CI 成功而 Deploy 失败时重跑一次）                                                                                    | 已合并，已部署                   |
-| #94（`b46767b`） | `dependabot.yml` 忽略 vite 的 `semver-major`（与 overrides 钉扎矛盾）                                                                    | 已合并，已部署；#92 随之自动关闭 |
-| #95（`ec93e83`） | 开发者文档 10 篇、文档总索引、README 更正、两份报告 v1.1.0、生产环境模板补全                                                             | 已合并；主干 CI 绿，已部署       |
-| #90（`5121b19`） | 维护者合并：hono 4.13.27 → 5.0.3（大版本，PR 检查全绿）                                                                                  | 维护者合并                       |
-| 收尾 PR          | 自动合并后确定性补跑主干 CI（守卫降为兜底）；两份报告 v1.1.1 与开发者文档按实测更正                                                      | 见 GitHub Actions                |
+| PR / 提交        | 变更                                                                                                                                     | 状态                                      |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------- |
+| #86（`58b2cd5`） | 供应链 4 漏洞闭环（overrides 钉扎 dompurify 3.5.2、es-toolkit 1.54.0；hono ^4.13.27）；`dependabot-auto-merge.yml` 输出名修正 + SHA 固定 | 已合并，已部署                            |
+| #87（`ef29e63`） | README 标规对齐、社区健康文件校准、首版报告（含后续更正的错误，见 §八）                                                                  | 维护者合并，已部署                        |
+| #88（`95cf26b`） | 主干恢复：lucide 未用导入 / plugin-react 退回 5.x + dependabot ignore / 锁文件对齐                                                       | 已合并；主干 CI 绿，已部署                |
+| #89（`2b6f78c`） | `ci-sync.yml` 守卫初版 + `ci.yml` `workflow_dispatch`                                                                                    | 已合并，已部署                            |
+| #93（`0eed3fd`） | 守卫补 Deploy 自愈（CI 成功而 Deploy 失败时重跑一次）                                                                                    | 已合并，已部署                            |
+| #94（`b46767b`） | `dependabot.yml` 忽略 vite 的 `semver-major`（与 overrides 钉扎矛盾）                                                                    | 已合并，已部署；#92 随之自动关闭          |
+| #95（`ec93e83`） | 开发者文档 10 篇、文档总索引、README 更正、两份报告 v1.1.0、生产环境模板补全                                                             | 已合并；主干 CI 绿，已部署                |
+| #90（`5121b19`） | 维护者合并：hono 4.13.27 → 5.0.3（大版本，PR 检查全绿）                                                                                  | 维护者合并                                |
+| #96（`8d9d789`） | 自动合并后确定性补跑主干 CI（守卫降为兜底）；两份报告 v1.1.1 与开发者文档按实测更正                                                      | 已合并；真实路径待下一个 minor / patch PR |
+| 开发依赖 PR      | 开发工具链传递依赖漏洞钉扎：Dependabot 告警 19 条 → 全口径审计剩 3 条 moderate；两份报告 v1.1.2                                          | 见 GitHub Actions                         |
 
 ---
 
@@ -251,6 +256,7 @@ v1.1.0（#95）改正了首版，但自身又带入一处错误，以及两处�
 | 「公开仓库中 3 个被跟踪文档含内网地址」，并把 `docs/YYC3-M06-Fix-问题修复/YYC3-M-Fix-集成后修复指南.md` 列为第三个 | 含**真实**内网 / Tailscale 地址的是 **2 个**：`docs/YYC3-Administration-trae-20260926/05-本地数据库替代方案分析.md`（28 行，2026-09-26 入库）与 `docs/backend/数据库生产闭环构建记录-2026-11-21.md`（4 行，2026-11-21 入库）。那第三个文件里只有一行 `192.168.x.x` 占位符，是当时用宽松正则扫出来的误报 | 对 main 全树按私网段与 Tailscale 网段正则逐行核对    |
 | 「`ci-sync.yml` 每 15 分钟维护…」                                                                                  | cron 是 `*/15`，但本仓库的定时触发每天只生效数次；合并后一小时内零触发                                                                                                                                                                                                                                  | [§六](#六自动合并后的主干漂移第三类问题)末的运行记录 |
 | 「E2E 未在本地运行」                                                                                               | 收尾阶段已补跑：74 通过 / 1 跳过                                                                                                                                                                                                                                                                        | [§五](#五ci-失败定位第二批主干红盘与修复)            |
+| 只看了 CI 的生产依赖审计门禁，没有看 Dependabot 告警面板                                                           | 开发工具链的传递依赖另有 19 条告警（2 critical / 4 high / 10 moderate / 3 low），最早 9 月 29 日就开了；门禁是 `pnpm audit --prod`，看不到它们                                                                                                                                                          | [§十](#十开发依赖漏洞批次收尾阶段发现)               |
 
 ---
 
@@ -272,10 +278,40 @@ v1.1.0（#95）改正了首版，但自身又带入一处错误，以及两处�
 | 12  | P3   | Mimosa 预提交扫描标记 `tests/stores/use-auth-store-gate85.test.ts` 11 处「硬编码凭据」                                                                                                                                                        | 人工复核为测试夹具合成值，非真实凭据；可选做夹具常量集中化                              |
 | 13  | P3   | M01–M13 等存量文档未逐篇套用标规的元数据头与品牌头尾                                                                                                                                                                                          | 建议分批对齐                                                                            |
 | 14  | P3   | 测试与 CI 中的合成凭据字面量：e2e job 专用的 `JWT_SECRET`、测试口令与伪 token（gitleaks 7 处命中均在其中）                                                                                                                                    | 已逐条复核，非真实凭据；可选把 CI 的测试密钥改为运行时生成                              |
+| 15  | P2   | 全口径审计余下 3 条 moderate：`minimatch@9` / `@10`（`@typescript-eslint/typescript-estree` 6.x 与 8.63，11.x 起为 ESM-only，无法钉扎）、`glob@11`（workbox-build，修复版本为 14.x）                                                          | 等上游放出兼容版本；Dependabot 周更带入新版本后复核                                     |
+| 16  | P3   | 锁文件里两处未满足的 peer：vite 钉扎线 6.4.5 与根依赖 6.4.6 的错位；`unimported` 带的 `@typescript-eslint/parser@6.21.0` 要求 eslint ≤8                                                                                                       | 存量，不影响构建；vite 下次调整钉扎线时一并对齐                                         |
 
 ---
 
-## 十、关键命令留痕
+## 十、开发依赖漏洞批次（收尾阶段发现）
+
+**发现**：推送 #96 时 GitHub 提示默认分支有 19 条 Dependabot 告警（2 critical / 4 high / 10 moderate / 3 low），最早的一条 9 月 29 日就开了。
+它们全部在 `pnpm-lock.yaml` 的**开发**作用域，是 eslint、unimported、madge、vite-plugin-pwa、vitest、drizzle-kit 等工具链的传递依赖。
+CI 的审计门禁是 `pnpm audit --prod --audit-level high`，只看生产依赖，所以一直是绿的；我此前的审核也只看了这道门禁，没有看过告警面板。
+Dependabot 不会为传递依赖提 PR，所以它们一直挂着。
+
+**处置**（`pnpm-workspace.yaml` 的 overrides，外加一个直接依赖的补丁升级）：
+
+| 包                                           | 修复前 → 后                                      | 告警                            | 引入路径                                | 风险与验证                                  |
+| :------------------------------------------- | :----------------------------------------------- | :------------------------------ | :-------------------------------------- | :------------------------------------------ |
+| `simple-git` / `@simple-git/argv-parser`     | 3.36.0 / 1.1.1 → 4.0.1 / 2.0.1                   | critical ×2、high ×2            | unimported 1.31.1（最新版仍依赖 ^3.18） | 跨大版本；`unimported` 输出与钉扎前逐字一致 |
+| `fast-uri`                                   | 3.1.6 → 3.1.9                                    | high ×2 及 5 条 moderate / low  | vite-plugin-pwa > workbox-build > ajv   | 同大版本；PWA 构建正常                      |
+| `ws`                                         | 8.21.0 → 8.23.0                                  | high                            | webpack-bundle-analyzer                 | 同大版本                                    |
+| `brace-expansion`                            | 1.1.18 / 2.1.4 / 5.0.9 → 1.1.21 / 2.1.7 / 5.0.12 | high ×6、moderate ×3            | eslint、unimported、madge               | 同大版本；lint 与 madge 通过                |
+| `semver`                                     | 5.7.2 / 6.3.1 / 7.8.1 → 5.7.3 / 6.3.2 / 7.8.6    | moderate ×3                     | unimported、vitest                      | 同大版本                                    |
+| `minimatch`                                  | 11.0.9 → 11.0.10                                 | low                             | typescript-eslint 8.x                   | 同大版本                                    |
+| `vitest` / `@vitest/coverage-istanbul`       | 4.1.11 → 4.1.12                                  | moderate ×2（`@vitest/mocker`） | 直接依赖                                | 948 用例与覆盖率门槛通过                    |
+| `esbuild`（仅 drizzle-kit 的配置加载器路径） | 0.18.20 → 0.25.12                                | moderate                        | drizzle-kit > @esbuild-kit              | `drizzle-kit check` / `generate` 正常       |
+
+**结果**：全口径 `pnpm audit` 由 31 条（2 critical / 11 high / 15 moderate / 3 low）降为 **3 条 moderate**，生产依赖审计保持为零。
+余下 3 条要等上游放出兼容版本（见 §九 第 15 项）。
+
+**验证**：钉扎后的依赖树上，本地全门禁（typecheck、lint、format、audit、`unimported` 输出对照、madge、单测 + 覆盖率、构建）
+与 CI 同构 E2E（74 通过 / 1 跳过）各跑两遍——加 `esbuild` 定向钉扎前后各一遍——全部通过。
+
+---
+
+## 十一、关键命令留痕
 
 ```bash
 # CI 失败取证
@@ -286,6 +322,11 @@ gh pr view <n> -R YYC-Cube/YYC3-Administration --json mergedBy,mergedAt,statusCh
 
 # 供应链门禁
 pnpm audit --prod --audit-level high
+
+# 全口径审计（含开发依赖）与 GitHub Dependabot 告警面板
+pnpm audit --json
+gh api "repos/YYC-Cube/YYC3-Administration/dependabot/alerts?state=open&per_page=100" \
+  --jq '.[] | [.security_advisory.severity, .dependency.manifest_path, .dependency.scope] | @tsv'
 
 # 本地复现 CI quality job
 pnpm typecheck && pnpm lint && pnpm format:check && npx unimported \
@@ -321,7 +362,7 @@ gh workflow run ci-sync.yml -R YYC-Cube/YYC3-Administration --ref main
 
 | 属性     | 值                                                                                                                                                        |
 | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 文档版本 | v1.1.1                                                                                                                                                    |
+| 文档版本 | v1.1.2                                                                                                                                                    |
 | 创建日期 | 2026-12-23                                                                                                                                                |
 | 更新日期 | 2026-12-23                                                                                                                                                |
 | 追溯ID   | yyc3-admin-audit-20261223                                                                                                                                 |

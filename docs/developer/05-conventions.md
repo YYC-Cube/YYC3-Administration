@@ -2,7 +2,7 @@
 @file: docs/developer/05-conventions.md
 @description: YYC³ Administration 开发者文档 · 开发规范——编码约定、界面约定、后端约定、分支与 PR 流程、质量门禁与依赖纪律
 @author: YanYuCloudCube Team
-@version: v1.0.0
+@version: v1.0.1
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -102,6 +102,11 @@
 
 `unimported` 对 Monaco 的 `?worker` 导入会报 unresolved，属 Vite 构建期语法的已知误报；CI 以「未用依赖 / 未引用文件」计数判定，不按退出码。
 
+供应链门禁只覆盖**生产**依赖（`--prod`）。开发工具链的传递依赖不在门禁内——2026-12-23 GitHub Dependabot 告警面板里
+有 19 条开发依赖告警（含 2 条 critical）开了近三个月没人看见。传递依赖的修复方式是 `pnpm-workspace.yaml` 的 `overrides`：
+同大版本内的补丁钉扎是安全的，跨大版本必须实测使用它的工具。查全口径用 `pnpm audit --json`，查面板用
+`gh api "repos/<owner>/<repo>/dependabot/alerts?state=open"`。
+
 ---
 
 ## 6. 依赖与工作流纪律
@@ -121,7 +126,7 @@
 
 | 属性     | 值                                                                                                                                                     |
 | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 文档版本 | v1.0.0                                                                                                                                                 |
+| 文档版本 | v1.0.1                                                                                                                                                 |
 | 创建日期 | 2026-12-23                                                                                                                                             |
 | 更新日期 | 2026-12-23                                                                                                                                             |
 | 追溯ID   | yyc3-admin-devdocs-20261223                                                                                                                            |

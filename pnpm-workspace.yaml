@@ -11,18 +11,34 @@ minimumReleaseAge: 1440
 # 2026-12-23 供应链批次:GHSA-hrxw-jjj6-2g2j(dompurify <3.5.0,high,monaco-editor
 # 传递)/GHSA-qm7q-q8h9-jg8q(dompurify <3.4.18,moderate)→ 抬升至 3.5.2;
 # GHSA-mc5p-3gj7-h877(es-toolkit >=1.26.0 <1.53.1,high,recharts 传递)→ 1.54.0
+# 2026-12-23 开发依赖批次(GitHub Dependabot 告警 19 条,均为开发工具链的传递依赖,
+# 生产依赖审计为零):fast-uri 3.1.6 → 3.1.7/3.1.9(ajv,workbox-build 传递);
+# brace-expansion 三条线抬升至 1.1.21 / 2.1.7 / 5.0.12(eslint、madge、unimported 传递);
+# semver 三条线 5.7.3 / 6.3.2 / 7.8.6;ws 8.23.0(webpack-bundle-analyzer 传递);
+# minimatch 11.0.10;simple-git 4.0.1(critical,unimported 1.31.1 仍依赖 ^3.18,
+# 跨大版本钉扎,已实测 unimported 输出不变)。
+# 未能修复(需等上游放出兼容版本):minimatch@9/@10、glob@11、esbuild@0.18(drizzle-kit 传递)。
 overrides:
   minimatch@9: 9.0.9
   form-data: 4.0.6
   dompurify@<3.5.2: 3.5.2
   es-toolkit@<1.53.1: 1.54.0
   js-yaml@<4.3.2: 4.3.2
-  fast-uri@<3.1.6: 3.1.6
+  fast-uri@<3.1.9: 3.1.9
   postcss@<=8.5.22: 8.5.23
-  brace-expansion@<1.1.18: 1.1.18
-  brace-expansion@>=2.0.0 <2.1.4: 2.1.4
-  brace-expansion@>=4.0.0 <5.0.9: 5.0.9
+  brace-expansion@<1.1.21: 1.1.21
+  brace-expansion@>=2.0.0 <2.1.7: 2.1.7
+  brace-expansion@>=4.0.0 <5.0.12: 5.0.12
   tar@<=7.5.20: 7.5.21
   nanoid@<3.3.18: 3.3.18
+  semver@<5.7.3: 5.7.3
+  semver@>=6.0.0 <6.3.2: 6.3.2
+  semver@>=7.0.0 <7.8.6: 7.8.6
+  ws@>=8.0.0 <8.23.0: 8.23.0
+  minimatch@>=11.0.0 <11.0.10: 11.0.10
+  simple-git@>=3.15.0 <4.0.1: 4.0.1
+  '@simple-git/argv-parser@<2.0.1': 2.0.1
+  # 仅替换 drizzle-kit 配置加载器(@esbuild-kit/core-utils)下的 esbuild;应用构建仍用 vite 自带的 0.25.x
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
   # 测试环境钉扎：vite 7/8 浮动破坏 vitest 组件渲染环境（2026-11-24，main 对照实锤）
   vite@>=7: 6.4.5
