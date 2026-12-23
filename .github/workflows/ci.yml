@@ -10,6 +10,9 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  # 供 ci-sync.yml 主干同步守卫补跑：自动合入 main 的提交不产生 push 事件
+  # （GITHUB_TOKEN 事件抑制），只能经 workflow_dispatch 触发主干 CI。见该文件注释。
+  workflow_dispatch:
 
 jobs:
   # ==========================================
