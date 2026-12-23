@@ -2,7 +2,7 @@
 @file: docs/developer/08-release.md
 @description: YYC³ Administration 开发者文档 · 发布——两条交付线、标准发版步骤、版本号同步点、自动化清单、自动合并与主干同步
 @author: YanYuCloudCube Team
-@version: v1.0.0
+@version: v1.0.1
 @created: 2026-12-23
 @updated: 2026-12-23
 @status: published
@@ -81,40 +81,52 @@ git push origin vx.y.z
 
 ### 2.5 发布后核对
 
-- 拨测：`uptime.yml` 每 5 分钟探测 `https://admin.yyc3.vip/`（状态码 + 页面标题特征）。
-- 浏览器打开站点，核对页面显示的版本号。
+- 拨测：`uptime.yml` 的 cron 为 `*/5 * * * *`，探测 `https://admin.yyc3.vip/`（状态码 + 页面标题特征）。
+  但 GitHub 的定时触发在本仓库实测每天只生效 1–6 次（2026-11-24 至 12-23 的运行记录），**不能当作实时拨测**。
+- 浏览器打开站点，核对页面显示的版本号——这是发布后必须人工做的一步。
 - 配置了仓库 Variable `API_HEALTH_URL` 时，同一工作流会拨测自托管 API 的健康探针。
 
 ---
 
 ## 3. 自动化清单
 
-| 工作流                         | 触发                                  | 作用                                                             |
-| :----------------------------- | :------------------------------------ | :--------------------------------------------------------------- |
-| `ci.yml`                       | push / PR（`main`、`develop`）；手动  | 质量门禁 + E2E                                                   |
-| `deploy.yml`                   | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行）               |
-| `codeql.yml`                   | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                     |
-| `docker-release.yml`           | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                 |
-| `docker-smoke.yml`             | 每周一 05:30 UTC                      | 容器冒烟                                                         |
-| `uptime.yml`                   | 每 5 分钟                             | 站点拨测；可选的 API 拨测                                        |
-| `ci-stall.yml`                 | 每小时                                | main 连续红盘 ≥ 48 小时时建告警 Issue，恢复后自动关闭            |
-| `dependabot-auto-merge.yml`    | Dependabot 的 PR                      | 为 minor / patch 更新启用自动合并（major 留给人工）              |
-| `ci-sync.yml`                  | 每 15 分钟；手动                      | 主干同步守卫：补跑缺失的主干 CI；Deploy 失败时重跑一次（见下节） |
-| Dependabot（`dependabot.yml`） | 每周一                                | npm 与 GitHub Actions 的升级 PR（minor/patch 分组）              |
+| 工作流                         | 触发                                  | 作用                                                                   |
+| :----------------------------- | :------------------------------------ | :--------------------------------------------------------------------- |
+| `ci.yml`                       | push / PR（`main`、`develop`）；手动  | 质量门禁 + E2E                                                         |
+| `deploy.yml`                   | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行）                     |
+| `codeql.yml`                   | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                           |
+| `docker-release.yml`           | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                       |
+| `docker-smoke.yml`             | 每周一 05:30 UTC                      | 容器冒烟                                                               |
+| `uptime.yml`                   | cron `*/5`（实测每天 1–6 次）；手动   | 站点拨测；可选的 API 拨测                                              |
+| `ci-stall.yml`                 | cron 每小时（实测每天约 3 次）；手动  | main 连续红盘 ≥ 48 小时时建告警 Issue，恢复后自动关闭                  |
+| `dependabot-auto-merge.yml`    | Dependabot 的 PR                      | 为 minor / patch 更新启用自动合并（major 留给人工）；合并后补跑主干 CI |
+| `ci-sync.yml`                  | cron `*/15`（频率无保证）；手动       | 主干同步守卫（兜底）：补跑缺失的主干 CI；Deploy 失败时重跑一次         |
+| Dependabot（`dependabot.yml`） | 每周一                                | npm 与 GitHub Actions 的升级 PR（minor/patch 分组）                    |
+
+> GitHub 的 `schedule` 是尽力而为的。本仓库 `uptime.yml`（cron `*/5`，即每天应跑 288 次）在过去一个月里
+> 每天只触发 1–6 次，`ci-stall.yml`（cron 每小时）每天约 3 次。上表「触发」列写的是 cron 配置，不是保证的执行频率；
+> 需要准时的动作不要只依赖 `schedule`，也不要把 `uptime.yml` 当成实时监控——需要真正的拨测时请用外部监控服务。
 
 ---
 
 ## 4. 自动合并与主干同步
 
 **自动合并**：Dependabot 的 PR 一旦 `update-type` 为 `version-update:semver-minor` 或 `-patch`，
-工作流即执行 `gh pr merge --auto --squash`；分支保护要求的三项检查通过后由 GitHub 自动合入。major 更新不自动合并。
+工作流即为它启用自动合并（`gh pr merge --auto --squash`，已启用时不重复调用）；分支保护要求的三项检查通过后由 GitHub 自动合入。
+major 更新不自动合并。
 
-**已知机制与对策**：自动合并是以仓库 `GITHUB_TOKEN` 启用的，而 GitHub 对该 token 产生的事件**不再触发新的 workflow run**。
+**合并后补跑（主路径，不依赖定时触发）**：同一个 job 在启用之后继续等到 PR 合并（三项必需检查约需 13–15 分钟，最多等 30 分钟），
+然后显式 `workflow_dispatch` 补跑主干 CI；CI 成功后经 `workflow_run` 触发 Deploy。补跑前会先核对两件事，避免重复：
+main HEAD 必须仍是该合并提交（已前进则由更新的提交负责验证），且该提交没有主干 CI 记录。
+
+**已知机制**：自动合并是以仓库 `GITHUB_TOKEN` 启用的，而 GitHub 对该 token 产生的事件**不再触发新的 workflow run**。
 因此**自动合入 main 的提交不会触发 main 的 CI / CodeQL / Deploy**——人工合并则正常触发。
 此外 Deploy 的最后一步依赖 GitHub 的工件与 Pages 接口，偶发瞬时故障；而 `ci-stall.yml` 只读 main 最近一次 CI 的结论，
 「CI 成功但 Deploy 失败」时它不会动作。
 
-`ci-sync.yml` 每 15 分钟维护一个不变量：**main HEAD 的主干 CI 已成功，且其后有成功的 Deploy**。
+**守卫（兜底）**：`ci-sync.yml` 每次运行时维护一个不变量：**main HEAD 的主干 CI 已成功，且其后有成功的 Deploy**。
+它的 cron 是 `*/15 * * * *`，但如第 3 节所述，GitHub 的定时触发在本仓库没有频率保证——所以它只负责兜底
+（等待超时、补跑失败、Deploy 瞬时失败等情况），主路径是上面的合并后补跑。
 
 | 情形                           | 守卫动作                               |
 | :----------------------------- | :------------------------------------- |
@@ -133,7 +145,11 @@ git push origin vx.y.z
 > ① #83 / #84 / #76 / #79 经自动合入后，main 上没有对应的 push 触发 CI；
 > ② 手动经 `workflow_dispatch` 触发的主干 CI 于 04:14:03Z 成功后，Deploy 于 04:14:04Z 创建并成功——补跑链路可用；
 > ③ 同一时段 push CI 成功后的 Deploy 因 GitHub 工件接口瞬时故障失败（run 51244382424），当时没有任何监控会动作——
-> 守卫因此补上 Deploy 自愈。
+> 守卫因此补上 Deploy 自愈；
+> ④ 守卫合并（04:00Z）后一个多小时内没有一次定时触发；04:44Z 手动触发实跑一次（run 51249692628），
+> 判定「主干 CI 成功后已有成功的 Deploy → 已同步」——逻辑在 GitHub 上可用，但定时触发靠不住，因此补上合并后补跑作为主路径；
+> ⑤ 合并后补跑的判定脚本用 13 个场景（桩以真实 `jq` 执行脚本里的表达式）和真实 PR 数据演练验证，
+> 演练中发现并修正了一处 jq 表达式缺引号的错误。
 
 ---
 
@@ -149,7 +165,7 @@ git push origin vx.y.z
 
 | 属性     | 值                                                                                                                                        |
 | :------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| 文档版本 | v1.0.0                                                                                                                                    |
+| 文档版本 | v1.0.1                                                                                                                                    |
 | 创建日期 | 2026-12-23                                                                                                                                |
 | 更新日期 | 2026-12-23                                                                                                                                |
 | 追溯ID   | yyc3-admin-devdocs-20261223                                                                                                               |

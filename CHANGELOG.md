@@ -33,10 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **锁文件修复**：多个依赖 PR 连续合并后 `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`
   （plugin-react 的 peer 键引用 `yaml@2.9.0`，实际条目为 `yaml@2.9.1`），重新解析对齐
 
+### Fixed（CI · 自动合并补跑）
+
+- **`dependabot-auto-merge.yml` 合并后确定性补跑主干 CI**：该 job 在启用自动合并后等到 PR 合并（最多 30 分钟），
+  若 main HEAD 仍是该合并提交且没有主干 CI 记录，则 `workflow_dispatch` 补跑 `ci.yml`（成功后经 `workflow_run` 触发 Deploy）。
+  这是自动合并后主干验证与部署的主路径；`ci-sync.yml` 守卫降为兜底——GitHub 的 `schedule` 在本仓库实测每天只生效数次
+  （`uptime.yml` cron `*/5`，实际每天 1–6 次），不能单独依赖
+- 同一 workflow 的启用步骤改为幂等（PR 已启用自动合并时不重复调用）；同一 PR 只保留最新的等待者，避免重复补跑
+
 ### Added（CI · 文档）
 
 - **`ci-sync.yml` 主干同步守卫**：自动合并以 `GITHUB_TOKEN` 启用，GitHub 不为该 token 产生的事件
-  触发新的 workflow run，自动合入 main 的提交因此不触发主干 CI / Deploy。守卫每 15 分钟维护
+  触发新的 workflow run，自动合入 main 的提交因此不触发主干 CI / Deploy。守卫（cron `*/15`，实际频率受 GitHub 调度限制）维护
   「main HEAD 的主干 CI 已成功，且其后有成功的 Deploy」：缺主干 CI 记录则经 `workflow_dispatch`
   补跑（`ci.yml` 新增该触发器）；Deploy 未触发则手动触发；Deploy 失败则重跑一次，再失败告警停手
 - `dependabot.yml` 忽略 `vite` 的 `semver-major`（与 overrides 钉扎 6.4.x 矛盾）
