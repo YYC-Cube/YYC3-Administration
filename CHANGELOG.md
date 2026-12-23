@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+> 🔒 **供应链审计批次（2026-12-23）**：12 月下旬新披露 GHSA 批次曾阻断全部 PR 的 CI
+> 审计门禁（run 51220654000 取证），本批闭环后 `pnpm audit --prod` 恢复零漏洞。
+
+### Fixed（供应链 · CI）
+
+- **dompurify 3.4.17 → 3.5.2**（overrides 钉扎抬升）：GHSA-hrxw-jjj6-2g2j（high）
+  - GHSA-qm7q-q8h9-jg8q（moderate），经 `@monaco-editor/react > monaco-editor` 传递进生产 bundle
+- **es-toolkit 1.49.0 → 1.54.0**（overrides）：GHSA-mc5p-3gj7-h877（high），recharts 传递
+- **hono 4.13.17 → 4.13.27**（直依抬升；4.13.28 触发 24h 供应链冷却期 minimumReleaseAge）：
+  GHSA-fchq-xxfc-3c5m（low）
+- **Dependabot auto-merge workflow 修复**：`update_type` → `update-type`（fetch-metadata v2
+  输出名），去多余 fromJSON；该 workflow 自 #70 上线起对每个 Dependabot PR 必挂，
+  自动合并从未实际生效（run 51220654003 取证）；`fetch-metadata@v2.5.0` 以 SHA 固定
+
+### Changed（文档 · 社区健康）
+
+- README：顶图统一为 `public/yyc3-family.png`（原尺寸）；标规品牌标语（言启象限 | 语枢未来）
+  与页脚品牌尾对齐 `docs/YYC3-团队通用-标规文档`；测试/覆盖率/技术栈版本号刷新为
+  2026-12-23 实测（82 文件 / 948 用例；排除口径 S 92.5 / B 85.8 / F 90.5 / L 94.2，
+  全口径 S 37.8 / B 24.2 / F 31.9 / L 37.7）；新增仓库标签章节与自托管后端部署线说明
+- SECURITY.md 发布线 v1.0.4 → v1.0.7；CONTRIBUTING.md 项目名/PR 目标分支/覆盖率门禁对齐实际
+- `.env.production.example` 入库（内网拓扑占位符化）；`.gitignore` 补 `.mimosa/`（本地扫描工具目录）
+- GitHub 仓库 topics 扩充至 18 个（react/vite/tailwindcss/pwa/hono/drizzle-orm 等）
+
 ## [1.0.7] - 2026-11-12
 
 > 🎯 **M1 全链闭环发版**：自托管后端从纸面契约到三层实地验收全绿（P0-P8-lite，
