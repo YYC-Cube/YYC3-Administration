@@ -7,7 +7,7 @@
 | 1.0.x   | ✅        |
 | < 1.0.0 | ❌        |
 
-> 当前发布线：**v1.0.4**（见 [CHANGELOG.md](./CHANGELOG.md)）。仅对最新 1.0.x 提供安全修复。
+> 当前发布线：**v1.0.7**（见 [CHANGELOG.md](./CHANGELOG.md)）。仅对最新 1.0.x 提供安全修复。
 
 ## Security Architecture
 
