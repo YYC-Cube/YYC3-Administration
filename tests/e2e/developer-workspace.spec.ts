@@ -411,24 +411,33 @@ test.describe('Full Workflow: File → Edit → AI → Git', () => {
     await navigateToDevWorkspace(page)
 
     // Step 1: Open file explorer
-    const explorerBtn = page
-      .locator('button')
-      .filter({ hasText: /Explorer|文件/ })
-      .first()
-    if (await explorerBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await explorerBtn.click()
-      await page.waitForTimeout(300)
+    // 活动栏 Explorer 是「当前面板」的折叠开关:面板本已展开时点击 = 收起
+    // (与 File Explorer 前置步骤同族缺陷,2026-12-24 webkit CI 实测:收起后
+    //  Step 2 的 force click 落在零尺寸元素上报 not visible)。故以文件树的
+    // 实际可见性为准——先等它自己出现,没出现(被折叠)才点开关展开。
+    const tree = page.locator('[data-testid="file-explorer"]')
+    const treeShown = await tree.waitFor({ state: 'visible', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    )
+    if (!treeShown) {
+      const explorerBtn = page
+        .locator('button')
+        .filter({ hasText: /Explorer|文件/ })
+        .first()
+      if (await explorerBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await explorerBtn.click()
+      }
     }
+    await expect(tree).toBeVisible({ timeout: 10000 })
 
     // Step 2: Click a file to open in editor(作用域到文件树容器,
     // 全页 text=App.tsx 会与编辑器标签同名互串且受布局抖动影响)
-    const tree = page.locator('[data-testid="file-explorer"]')
-    if (await tree.isVisible({ timeout: 5000 }).catch(() => false)) {
-      const fileItem = tree.locator('span', { hasText: 'App.tsx' }).first()
-      if (await fileItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await fileItem.click({ force: true })
-        await page.waitForTimeout(1000)
-      }
+    const fileItem = tree.locator('span', { hasText: 'App.tsx' }).first()
+    if (await fileItem.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await fileItem.scrollIntoViewIfNeeded().catch(() => {})
+      await fileItem.click({ force: true })
+      await page.waitForTimeout(1000)
     }
 
     // Step 3: Switch to AI panel
