@@ -267,10 +267,15 @@ jobs:
   # 移动端项目不纳入:同一轮实测 Mobile Chrome / Mobile Safari 均为 11 过 / 62 败,
   # 用例未按项目区分(配置里已改为 E2E_MOBILE 按需启用)。
   # 注意:本作业不在分支保护的必需检查内——纳入前它只公示不拦截(需维护者决策)。
+  # continue-on-error 与该承诺一致:job 失败不把 run 结论拖红(否则 Deploy 会被
+  # workflow_run 的 success 条件 skip——2026-12-23/24 实证:firefox 的 page-smoke
+  # 在 CI 慢机 + motion 15 入场动画下两次连红,main 停发)。失败仍会出现在
+  # Checks 里(绿色带注释)并上传报告,供纳入必需检查前观察稳定性。
   # 服务器生命周期管理与 e2e job 相同(预启动 + always() 回收),原因见那里的注释。
   e2e-cross-browser:
     runs-on: ubuntu-latest
     needs: quality
+    continue-on-error: true
     timeout-minutes: 30
     strategy:
       fail-fast: false

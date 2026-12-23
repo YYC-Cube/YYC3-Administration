@@ -90,18 +90,23 @@ git push origin vx.y.z
 
 ## 3. 自动化清单
 
-| 工作流                         | 触发                                  | 作用                                                                                          |
-| :----------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------------- |
-| `ci.yml`                       | push / PR（`main`、`develop`）；手动  | 质量门禁 + 覆盖率三道门 + E2E（chromium 为必需检查；Firefox / WebKit 为跨浏览器作业）         |
-| `deploy.yml`                   | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行；deploy-pages 瞬时失败自动重试一次）         |
-| `codeql.yml`                   | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                                                  |
-| `docker-release.yml`           | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                                              |
-| `docker-smoke.yml`             | 每周一 05:30 UTC；手动                | 容器冒烟：前端镜像三探 + API 镜像（启动即迁移 → `/healthz` 含 db 探针）                       |
-| `uptime.yml`                   | cron `*/5`（实测每天 1–6 次）；手动   | 站点拨测；可选的 API 拨测                                                                     |
-| `ci-stall.yml`                 | cron 每小时（实测每天约 3 次）；手动  | 三项告警：main 红盘 ≥ 48h、Deploy 落后 main ≥ 2h、辅助 workflow 连续 3 次失败；恢复后自动关闭 |
-| `dependabot-auto-merge.yml`    | Dependabot 的 PR                      | 为 minor / patch 更新启用自动合并（major 留给人工）；合并后补跑主干 CI                        |
-| `ci-sync.yml`                  | cron `*/15`（频率无保证）；手动       | 主干同步守卫（兜底）：补跑缺失的主干 CI；Deploy 失败时重跑一次                                |
-| Dependabot（`dependabot.yml`） | 每周一                                | npm 与 GitHub Actions 的升级 PR（minor/patch 分组）                                           |
+| 工作流               | 触发                                  | 作用                                                                                                                                                   |
+| :------------------- | :------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | push / PR（`main`、`develop`）；手动  | 质量门禁 + 覆盖率三道门 + E2E（chromium 为必需检查；Firefox / WebKit 为跨浏览器作业，`continue-on-error` 公示、不阻断 Deploy——纳入必需检查前的观察期） |
+| `deploy.yml`         | main 上 CI 成功后；手动               | 部署到 GitHub Pages（仅 CI 结论为 success 时执行；deploy-pages 瞬时失败自动重试一次）                                                                  |
+| `codeql.yml`         | push / PR（`main`）；每周一 04:00 UTC | 静态安全扫描                                                                                                                                           |
+| `docker-release.yml` | 推送 `v*` tag                         | 构建并推送前端与 API 镜像到 GHCR                                                                                                                       |
+| `docker-smoke.yml`   | 每周一 05:30 UTC；手动                | 容器冒烟：前端镜像三探 + API 镜像（启动即迁移 → `/healthz` 含 db 探针）                                                                                |
+| `uptime.yml`         | cron `*/5`（实测每天 1–6 次）；手动   | 站点拨测；可选的 API 拨测                                                                                                                              |
+| `ci-stall.yml`       | cron 每小时（实测每天约 3 次）；手动  | 三项告警：main 红盘 ≥ 48h、Deploy 落后 main ≥ 2h、辅助 workflow 连续 3 次失败；恢复后自动关闭                                                          |
+
+> **跨浏览器作业的两次实跑取证（2026-12-23/24）**：Firefox 的 `page-smoke` 在 CI 慢机上连红两次
+> （motion 15 入场动画让 `force:true` 点击落在失稳坐标；渲染断言通过、URL 停在前一页），且 job 失败
+> 会把 run 结论拖红 → Deploy 被 skip → main 停发。处置：用例导航加固（点击前滚动到位 + 深链兜底），
+> 作业加 `continue-on-error`——在纳入必需检查前它只公示不拦截，稳定性达标后再考虑收紧。
+> | `dependabot-auto-merge.yml` | Dependabot 的 PR | 为 minor / patch 更新启用自动合并（major 留给人工）；合并后补跑主干 CI |
+> | `ci-sync.yml` | cron `*/15`（频率无保证）；手动 | 主干同步守卫（兜底）：补跑缺失的主干 CI；Deploy 失败时重跑一次 |
+> | Dependabot（`dependabot.yml`） | 每周一 | npm 与 GitHub Actions 的升级 PR（minor/patch 分组） |
 
 > GitHub 的 `schedule` 是尽力而为的。本仓库 `uptime.yml`（cron `*/5`，即每天应跑 288 次）在过去一个月里
 > 每天只触发 1–6 次，`ci-stall.yml`（cron 每小时）每天约 3 次。上表「触发」列写的是 cron 配置，不是保证的执行频率；
