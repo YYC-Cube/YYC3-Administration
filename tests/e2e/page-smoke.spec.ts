@@ -47,18 +47,23 @@ test.describe('E2E-SMOKE: 全页面渲染', () => {
           await item.click({ force: true })
         }
 
-        // 断言 URL hash 同步(路由化后 URL 即状态源)
+        // 断言 URL hash 同步(路由化后 URL 即状态源)。
+        // firefox 对连续 History API 调用有限流,hash 写入可能晚到(CI 的 Ubuntu
+        // Firefox 比本地 macOS 敏感,2026-12-23 主干 deb1d86 取证:渲染断言通过、
+        // 仅 url 断言两次硬等均超时)。toHaveURL 的固定窗口断言对"晚到"不友好,
+        // 改用 poll 轮询实际 URL——晚到只要在预算内就通过;超预算再补一次点击
+        // (触发下一次写入)并继续轮询,仍不达才记失败。
+        const hashRe = new RegExp(`#/${pid}$`)
+        const urlOk = () => expect.poll(async () => page.url(), { timeout: 8000 }).toMatch(hashRe)
         try {
-          await expect(page).toHaveURL(new RegExp(`#/${pid}$`), { timeout: 5000 })
+          await urlOk()
         } catch {
-          // firefox 对连续 History API 调用有限流,偶发 hash 未写入:
-          // 重试一次点击后再断言
           const item = page.locator('aside').first().locator(`[data-nav-id="${pid}"]`)
           const retryClick =
             pid !== CATEGORY_ENTRY[cat as keyof typeof CATEGORY_ENTRY] && (await item.count()) > 0
           if (retryClick) await item.click({ force: true })
           try {
-            await expect(page).toHaveURL(new RegExp(`#/${pid}$`), { timeout: 5000 })
+            await urlOk()
           } catch {
             failures.push(pid + '(url)')
           }
